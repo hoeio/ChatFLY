@@ -15,6 +15,7 @@ under, the reply plan, and the cue pointer.
 from the facts the generator chose, not from parsing its own text.
 """
 
+import hashlib
 import logging
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -623,12 +624,28 @@ def reply_slots(facts):
     return out
 
 
+FACTS = []
+
+
+class IdealBinder:
+    """The ceiling (9d): a fresh random odor for every pair of odors, i.e. a binder with no overlap
+    between keys. Not a fly; it shows what the binder costs."""
+
+    def __init__(self, od):
+        self.od = od
+
+    def __call__(self, x, y):
+        return self.od("hash", hashlib.sha1(x.tobytes() + y.tobytes()).hexdigest())
+
+    phrase = Binder.phrase
+
+
 class FlyMemory:
     """Chained keys (binder) into one recall fly (probe P2): .tell(parts, phrase), .ask(parts)."""
 
     def __init__(self, cfg, seed, m, control=None):
         od = Odors(cfg, seed, m["n_pn"], m["pn_active_frac"])
-        self.b = Binder(cfg, seed, od, m["binder"], "no_kc" if control == "binder_no_kc" else None)
+        self.b = IdealBinder(od) if control == "ideal_hash" else Binder(cfg, seed, od, m["binder"], "no_kc" if control == "binder_no_kc" else None)
         f = {**m["memory"], "n_pn": od.n_pn, "code": tuple(m["code"])}
         self.r = Recall(cfg, seed, self.b, f, CONTENT + ["pi"], "no_kc" if control == "memory_no_kc" else None)
         self.n_teach, self.thr, self.keys = m["n_teach"], m["threshold"], {}
@@ -649,17 +666,25 @@ class FlyMemory:
 
 
 def fly_agent(cfg, seed, control=None, parse_fn=None):
+    """The bot. With cfg["speaker"] the speaker fly says the replies (9d), tracking its reply's
+    state with the grammar fly; without it, the reference render does (9b)."""
     def ctl(part):
         return "no_kc" if control == f"{part}_no_kc" else None
-    a = Agent(parse_fn or grammar_fly(cfg, seed, cfg["grammar"], ctl("grammar")), FlyMemory(cfg, seed, cfg["memory9"], control), render,
+    parse_fn = parse_fn or grammar_fly(cfg, seed, cfg["grammar"], ctl("grammar"))
+    if "speaker" in cfg:
+        if not FACTS:
+            FACTS.extend(tatoeba_facts())
+        # the speaker's patterns are over (state, slot, word class), read off every reply form of
+        # the usable facts; it is taught every content word in each pattern
+        say = speaker_fly(cfg, seed, cfg["speaker"], reply_slots(FACTS), parse_fn.step, ctl("speaker"))
+    else:
+        say = render
+    a = Agent(parse_fn, FlyMemory(cfg, seed, cfg["memory9"], control), say,
               act_fly(cfg, seed, cfg["act"], ctl("act")) if "act" in cfg else act_rule,
               plan_fly(cfg, seed, cfg["plan"], ctl("plan")) if "plan" in cfg else plan_rule)
     for p in PERSONA:
         a.tell(_persona(p))
     return a
-
-
-FACTS = []
 
 
 def merge(a, b):

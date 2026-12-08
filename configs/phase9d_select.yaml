@@ -1,0 +1,31 @@
+# Phase 9d selection (ADR 0014): whole conversations (9a corpus, 300 turns) with every part a fly:
+# grammar fly (parser and the speaker's state), act fly, reply-plan fly, chained-key memory and the
+# speaker fly. ideal_hash = the memory with a perfect binder (the ceiling). Selection seeds 20-24.
+experiment: chat9
+base: configs/phase9_base.yaml
+seed: 0
+seeds: [20, 21, 22, 23, 24]
+workers: 5
+parts:
+  corpus: configs/phase9a_corpus.yaml
+  grammar: configs/phase9b_select.yaml
+  act: configs/phase9c_select.yaml
+  plan: configs/phase9c_select.yaml
+memory9:                 # 9b's chosen setting
+  n_pn: 300
+  pn_active_frac: 0.10
+  code: [2, 20]
+  n_teach: 5
+  threshold: 0.5
+  memory: {n_kc: 128000, kc_theta: 650}
+  binder: {n_kc: 16000, kc_theta: 650, fan_out: 30, signed: true, weighted: false}
+speaker:                 # probe P4's chosen setting
+  fly: {n_kc: 32000, kc_theta: 850}
+  code: [2, 20]
+  epochs: 10
+  rehearse: 2
+  end_reps: 20
+settings:
+  fly: {}
+  ideal_hash: {control: ideal_hash}
+run: [fly, ideal_hash]

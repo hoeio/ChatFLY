@@ -1,0 +1,20 @@
+# Phase 9b gate (ADR 0014), test seeds 30-39, set before the run. The fly agent (grammar fly +
+# chained-key memory; render speaks) in 9a's conversations (300 turns, ~100 facts told).
+# Gate: every question form >= 0.97 on every seed; unknown declined >= 0.97; binder and memory
+# no-KC controls <= 0.5. cap300 (1000 turns, ~300 facts) is the capacity sweep, reported against
+# the same marks. Setting chosen on selection seeds 20-24 (results 20261123-233928, 20261208-223219).
+experiment: chat9
+base: configs/phase9_base.yaml
+seed: 0
+seeds: [30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+workers: 6
+parts:
+  corpus: configs/phase9a_corpus.yaml
+  grammar: configs/phase9b_select.yaml
+  memory9: configs/phase9d_select.yaml
+settings:
+  fly: {}
+  binder_no_kc: {control: binder_no_kc}
+  memory_no_kc: {control: memory_no_kc}
+  cap300: {corpus: {n_pool: 1200, n_turns: 1000}}
+run: [fly, binder_no_kc, memory_no_kc, cap300]

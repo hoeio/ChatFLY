@@ -1,0 +1,12 @@
+# Phase 9c gate (ADR 0014), test seeds 30-39, set before the run: act and reply-plan tables 1.0;
+# the act fly on the corpus's utterances; no-KC controls reported. Setting chosen on selection
+# seeds 20-24 (results 20261208-223219: rehearse 6).
+experiment: acts9
+base: configs/phase9_base.yaml
+seed: 0
+seeds: [30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+workers: 5
+parts:
+  corpus: configs/phase9a_corpus.yaml
+  act: configs/phase9c_select.yaml
+  plan: configs/phase9c_select.yaml

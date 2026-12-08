@@ -274,7 +274,8 @@ class Agent:
         return out
 
     def reply(self, text):
-        said = []
+        """The reply text; self.last holds what each clause was taken for (the demo shows it)."""
+        said, self.last = [], []
         for act, d in self.act(text):
             out, ans = "-", None
             if act == "question":
@@ -284,6 +285,8 @@ class Agent:
                 out = "known" if self.mem.ask(keys(d)[0][1]) == keys(d)[0][2] else "new"
                 self.tell(d)
             r = self.plan(act, out)
+            self.last.append({"act": act, "form": d[0] if act == "question" else None, "memory": out,
+                              "answer": " ".join(ans) if ans else None, "plan": r})
             said.append(self.say(fill(d[0], d[2], ans) if r == "fill" else self.fixed.get(r, self.fixed["not_understood"])))
         return ". ".join(" ".join(w) for w in said)
 
@@ -710,17 +713,19 @@ def _cjob(args):
     t0 = time.time()
     turns = corpus(c, seed, FACTS)
     a = fly_agent(c, seed, ctl)
-    by, wrong = {}, []
+    by, wrong, gram = {}, [], []  # gram: each reply clause parses by the reference grammar (9e)
     speaker_table_acc = getattr(a.say, "table", None)
     for text, good in turns:
         r = a.reply(text)
         form = _form_of(text) if "seme" in text or " ala " in f" {text} " else None
         kind = (form + ("_unknown" if good == {REPLY["unknown"]} else "")) if form else "other"
         by.setdefault(kind, []).append(r in good)
+        gram.append(all(parse(c.split()) is not None for c in r.split(". ")))
         if r not in good and len(wrong) < 8:
             wrong.append((text, r, sorted(good)[:2]))
     out = {"setting": setting, "seed": seed, "all": float(np.mean([x for v in by.values() for x in v])),
            **{k: [float(np.mean(v)), len(v)] for k, v in sorted(by.items())}, "wrong": wrong, "s": round(time.time() - t0, 1)}
+    out["grammatical"] = float(np.mean(gram))
     if speaker_table_acc is not None:
         out["speaker_table"] = speaker_table_acc
     known = [x for k, v in by.items() if k not in ("other",) and not k.endswith("_unknown") for x in v]
@@ -746,9 +751,10 @@ def exp_chat9(cfg: dict, seed: int) -> dict:
                        "unknown_q": [round(float(np.mean([r["unknown_q"] for r in rs])), 3), round(float(np.min([r["unknown_q"] for r in rs])), 3)],
                        **{k: [round(float(np.mean([r[k][0] for r in rs if k in r])), 3), round(float(np.min([r[k][0] for r in rs if k in r])), 3),
                               int(sum(r[k][1] for r in rs if k in r))] for k in keys_}}
-        if any("speaker_table" in r for r in rs):
-            v = [r["speaker_table"] for r in rs]
-            summary[st]["speaker_table"] = [round(float(np.mean(v)), 4), round(float(np.min(v)), 4)]
+        for k in ("speaker_table", "grammatical"):
+            if any(k in r for r in rs):
+                v = [r[k] for r in rs if k in r]
+                summary[st][k] = [round(float(np.mean(v)), 4), round(float(np.min(v)), 4)]
         log.info("%s %s", st, summary[st])
     return {"rows": rows, "summary": summary}
 
@@ -787,3 +793,30 @@ def exp_acts9(cfg: dict, seed: int) -> dict:
                       for k in ("act_table", "act_utterances", "plan_table")}
         log.info("%s %s", c, summary[c])
     return {"rows": rows, "summary": summary}
+
+
+# ---- the demo (9e) ----
+def load_cfg(path):
+    cfg = yaml.safe_load(Path(path).read_text())
+    cfg = {**yaml.safe_load((ROOT / cfg["base"]).read_text()), **cfg}
+    for part, src in cfg.get("parts", {}).items():
+        cfg[part] = yaml.safe_load((ROOT / src).read_text())[part]
+    return cfg
+
+
+def main(argv=None):
+    """Talk to the fly bot in the terminal. An empty line quits."""
+    import argparse
+    p = argparse.ArgumentParser(description="Talk to the Toki Pona fly bot (rate model).")
+    p.add_argument("config", type=Path)
+    p.add_argument("--seed", type=int, default=0)
+    a = p.parse_args(argv)
+    print("Teaching the flies (a few minutes)...")
+    bot = fly_agent(load_cfg(a.config), a.seed)
+    print("Speak Toki Pona: tell it things, ask about them (seme, anu seme, X ala X). Empty line quits.")
+    while line := input("> ").strip():
+        print(bot.reply(line) or "...")
+
+
+if __name__ == "__main__":
+    main()

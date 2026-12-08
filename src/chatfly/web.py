@@ -1,6 +1,7 @@
 """Small local demo site for the chat layers. Standard library only.
 
 python -m chatfly.web configs/phase5_chat.yaml [--sim rate|spiking] [--seed N] [--port 8000]
+python -m chatfly.web configs/phase9e_demo.yaml [--seed N] [--port 8000]   (the Toki Pona fly bot)
 
 Serves one page on 127.0.0.1 and POST /ask {"text": ...} -> the turn's result. Answers
 come from a fly trained at startup; nothing is canned. Requests are handled one at a time
@@ -23,6 +24,29 @@ def chat_app(fly, ch, kind):
         return len(parse(t, ch["inputs"], list(ch["questions"]), ch["negations"]).get("tokens") or [])
 
     return info, ch["web"], n_tokens, lambda t: turn(t, fly, ch, kind)
+
+
+def toki_app(argv):
+    """Phase 9e (ADR 0014): the Toki Pona fly bot; one conversation for every visitor."""
+    import argparse
+
+    from chatfly.toki_bot import fly_agent, load_cfg
+
+    p = argparse.ArgumentParser(description="Serve the Toki Pona fly bot on localhost.")
+    p.add_argument("config")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--port", type=int, default=8000)
+    a = p.parse_args(argv)
+    cfg = load_cfg(a.config)
+    print("Teaching the flies (a few minutes)...")
+    bot = fly_agent(cfg, a.seed)
+    examples = ["toki", "soweli li moku e kili", "soweli li moku e seme", "seme li moku e kili",
+                "soweli li moku ala moku", "soweli li seme", "sina seme", "pona tawa sina"]
+    info = {"mode": "toki9", "sim": "rate", "examples": examples}
+
+    def ask(t):
+        return {"reply": bot.reply(t), "clauses": bot.last}
+    return a.port, (info, cfg["web"], lambda t: len(t.split()), ask)
 
 
 def make_handler(info, lim, n_tokens, ask):
@@ -71,10 +95,19 @@ def make_handler(info, lim, n_tokens, ask):
 
 
 def main(argv=None):
-    a, cfg, fly = load(argv, "Serve the chat demo page on localhost.")
-    app = chat_app(fly, cfg["chat"], a.sim)
-    srv = HTTPServer(("127.0.0.1", a.port), make_handler(*app))
-    print(f"Demo at http://127.0.0.1:{a.port}  (Ctrl+C stops)")
+    import sys
+    from pathlib import Path
+
+    import yaml
+
+    args = sys.argv[1:] if argv is None else argv
+    if args and args[0].endswith(".yaml") and "memory9" in yaml.safe_load(Path(args[0]).read_text()).get("parts", {}):
+        port, app = toki_app(args)
+    else:
+        a, cfg, fly = load(argv, "Serve the chat demo page on localhost.")
+        port, app = a.port, chat_app(fly, cfg["chat"], a.sim)
+    srv = HTTPServer(("127.0.0.1", port), make_handler(*app))
+    print(f"Demo at http://127.0.0.1:{port}  (Ctrl+C stops)")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

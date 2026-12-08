@@ -167,6 +167,19 @@ function translate(said) {  // the fly's words in English, for the reader only
 
 function render(out) {
   const m = el("div", "msg fly");
+  if (info.mode === "toki9") {
+    m.append(document.createTextNode(out.reply || "(silent)"));
+    const t = el("div", "trace");
+    for (const c of out.clauses) {
+      const what = c.act === "question"
+        ? `question (${c.form}) · memory: ${c.answer === null ? "nothing above threshold" : c.answer}`
+        : c.act === "statement" ? `statement · ${c.memory === "known" ? "already known" : "stored"}` : c.act.replace("_", " ");
+      t.append(el("span", "st" + (c.act === "not_understood" ? " bad" : ""), what));
+    }
+    m.append(t);
+    add(m);
+    return;
+  }
   if (info.mode === "tokipona") {
     if (out.unknown_words.length) m.append(el("span", "badge b-ref", "?"),
       el("span", "gloss", " not in the fly's vocabulary: " + out.unknown_words.join(", ")));
@@ -274,7 +287,19 @@ $("f").addEventListener("submit", (e) => {
 
 fetch("/info").then((r) => r.json()).then((i) => {
   info = i;
-  if (i.mode === "tokipona") {
+  if (i.mode === "toki9") {
+    document.title = "Toki Pona fly bot";
+    document.querySelector("h1").textContent = "Toki Pona";
+    $("sub").textContent = "Simulated fly mushroom bodies (rate model, synthetic wiring) read, remember and " +
+      "answer Toki Pona. Tell it things (\"soweli li moku e kili\"), then ask (seme, anu seme, X ala X). " +
+      "It knows only what you tell it. A computational model, not a living fly.";
+    $("q").placeholder = i.examples[1];
+    $("q").setAttribute("aria-label", "Your Toki Pona sentence");
+    $("send").textContent = "Say";
+    $("legend-parity").hidden = true;
+    $("meta").textContent = "simulator: rate · Phase 9 · grammar, act, plan, memory and speaker are flies";
+    EXAMPLES.toki9 = i.examples;
+  } else if (i.mode === "tokipona") {
     document.title = "Toki Pona demo";
     document.querySelector("h1").textContent = "Toki Pona";
     $("sub").textContent = "Talk to eight simulated fly mushroom bodies in a small subset of Toki Pona. " +

@@ -1,0 +1,13 @@
+# Phase 9e (ADR 0014): the chatbot demo, rate model. Every part is the fly 9d chose; the user types
+# any Toki Pona. python -m chatfly.toki_bot configs/phase9e_demo.yaml  (terminal)
+#                python -m chatfly.web configs/phase9e_demo.yaml      (http://127.0.0.1:8000)
+experiment: chat9
+base: configs/phase9_base.yaml
+seed: 0
+parts:
+  grammar: configs/phase9b_select.yaml
+  act: configs/phase9c_select.yaml
+  plan: configs/phase9c_select.yaml
+  memory9: configs/phase9d_select.yaml
+  speaker: configs/phase9d_select.yaml
+web: {max_chars: 300, max_tokens: 60}

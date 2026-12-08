@@ -21,3 +21,5 @@ def test_binder_is_deterministic_and_order_sensitive():
     k = b.phrase("subj", ("jan", "pona"))
     assert np.array_equal(k, b.phrase("subj", ("jan", "pona")))
     assert (k > 100).sum() == 30 and not np.array_equal(k, b.phrase("subj", ("jan", "ike")))
+    swapped = b.phrase("subj", ("pona", "jan"))  # the 9b gate's failure: "jo esun" = "esun jo"
+    assert ((k > 100) & (swapped > 100)).sum() < 15

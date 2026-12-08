@@ -28,4 +28,6 @@ speaker:                 # probe P4's chosen setting
 settings:
   fly: {}
   ideal_hash: {control: ideal_hash}
-run: [fly]               # run 1 (20261208-223734): fly = ideal_hash, so the binder costs nothing here
+# run 1 (20261208-223734): fly = ideal_hash. run 3: after the binder fix and with the persona in
+# the speaker's teaching
+run: [fly, ideal_hash]

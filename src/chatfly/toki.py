@@ -235,9 +235,11 @@ class Binder:
         return self.od.top(self._drive(u, u) * self.gain, self.tie)
 
     def phrase(self, role, words):
+        """Later words come in their own channel: binding is a union, so with one channel the first
+        two words' order is lost ("jo esun" = "esun jo"; 9b gate, seed 32)."""
         h = self.od(role, words[0])
         for w in words[1:]:
-            h = self(h, self.od(role, w))
+            h = self(h, self.od(role + "+", w))
         return h
 
 

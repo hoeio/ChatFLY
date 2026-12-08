@@ -620,6 +620,8 @@ def reply_slots(facts):
         sw = {k: f[k] for k in SLOTS}
         out.append({**sw, "pred": f["pred"] + (("ala",) if f["neg"] else ())})
         for form in forms_of(f):
+            if not _round_trip(form, f):  # a persona fact may not have every form (as in corpus())
+                continue
             t = _q_text(form, f)
             kind, _, plan = question(slots_of(t, parse(t)))
             ans = {"yn": ("ala",) if f["neg"] else ("lon",), "obj": f["obj"], "pred": f["pred"] + (("ala",) if f["neg"] else ()),
@@ -680,7 +682,9 @@ def fly_agent(cfg, seed, control=None, parse_fn=None):
             FACTS.extend(tatoeba_facts())
         # the speaker's patterns are over (state, slot, word class), read off every reply form of
         # the usable facts; it is taught every content word in each pattern
-        say = speaker_fly(cfg, seed, cfg["speaker"], reply_slots(FACTS), parse_fn.step, ctl("speaker"))
+        # the persona's facts are in the teaching too (9d selection: "mi lon ilo" was never taught)
+        facts = FACTS + [_persona(p) for p in PERSONA]
+        say = speaker_fly(cfg, seed, cfg["speaker"], reply_slots(facts), parse_fn.step, ctl("speaker"))
     else:
         say = render
     a = Agent(parse_fn, FlyMemory(cfg, seed, cfg["memory9"], control), say,

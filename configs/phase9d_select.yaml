@@ -23,9 +23,9 @@ speaker:                 # probe P4's chosen setting
   fly: {n_kc: 32000, kc_theta: 850}
   code: [2, 20]
   epochs: 10
-  rehearse: 2
+  rehearse: 6            # run 1 (rehearse 2, probe P4) left rare contexts wrong: 'mi lon ilo', loops
   end_reps: 20
 settings:
   fly: {}
   ideal_hash: {control: ideal_hash}
-run: [fly, ideal_hash]
+run: [fly]               # run 1 (20261208-223734): fly = ideal_hash, so the binder costs nothing here

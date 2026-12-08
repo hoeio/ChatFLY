@@ -606,6 +606,7 @@ def speaker_fly(cfg, seed, sp, replies, step, control=None):
                 break
         return out
     say.n_contexts = len(tab)
+    say.table = float(np.mean([fly.read(x(*t[:3]))[0] == t[3] for t in tab]))
     return say
 
 
@@ -710,6 +711,7 @@ def _cjob(args):
     turns = corpus(c, seed, FACTS)
     a = fly_agent(c, seed, ctl)
     by, wrong = {}, []
+    speaker_table_acc = getattr(a.say, "table", None)
     for text, good in turns:
         r = a.reply(text)
         form = _form_of(text) if "seme" in text or " ala " in f" {text} " else None
@@ -719,6 +721,8 @@ def _cjob(args):
             wrong.append((text, r, sorted(good)[:2]))
     out = {"setting": setting, "seed": seed, "all": float(np.mean([x for v in by.values() for x in v])),
            **{k: [float(np.mean(v)), len(v)] for k, v in sorted(by.items())}, "wrong": wrong, "s": round(time.time() - t0, 1)}
+    if speaker_table_acc is not None:
+        out["speaker_table"] = speaker_table_acc
     known = [x for k, v in by.items() if k not in ("other",) and not k.endswith("_unknown") for x in v]
     unknown = [x for k, v in by.items() if k.endswith("_unknown") for x in v]
     out["known_q"], out["unknown_q"] = float(np.mean(known)), float(np.mean(unknown)) if unknown else 1.0
@@ -742,6 +746,9 @@ def exp_chat9(cfg: dict, seed: int) -> dict:
                        "unknown_q": [round(float(np.mean([r["unknown_q"] for r in rs])), 3), round(float(np.min([r["unknown_q"] for r in rs])), 3)],
                        **{k: [round(float(np.mean([r[k][0] for r in rs if k in r])), 3), round(float(np.min([r[k][0] for r in rs if k in r])), 3),
                               int(sum(r[k][1] for r in rs if k in r))] for k in keys_}}
+        if any("speaker_table" in r for r in rs):
+            v = [r["speaker_table"] for r in rs]
+            summary[st]["speaker_table"] = [round(float(np.mean(v)), 4), round(float(np.min(v)), 4)]
         log.info("%s %s", st, summary[st])
     return {"rows": rows, "summary": summary}
 

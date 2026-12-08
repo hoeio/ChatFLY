@@ -4,13 +4,13 @@ experiment: acts9
 base: configs/phase9_base.yaml
 seed: 0
 seeds: [20, 21, 22, 23, 24]
-workers: 2
+workers: 5
 parts:
   corpus: configs/phase9a_corpus.yaml
-act:                     # the grammar fly's setting (probe P3)
+act:                     # the grammar fly's setting (probe P3); run 1 (rehearse 2) left 1-2 table rows wrong
   fly: {n_kc: 16000, kc_theta: 850}
   epochs: 20
-  rehearse: 2
+  rehearse: 6
 plan:
   fly: {n_kc: 16000, kc_theta: 850}
   epochs: 20

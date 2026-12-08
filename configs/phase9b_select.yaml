@@ -27,4 +27,9 @@ settings:
   cap300_m64_t05: {corpus: {n_pool: 1200, n_turns: 1000}, memory9: {threshold: 0.5}}
   cap300_m128_t04: {corpus: {n_pool: 1200, n_turns: 1000}, memory9: {memory: {n_kc: 128000}}}
   cap300_m128_t05: {corpus: {n_pool: 1200, n_turns: 1000}, memory9: {threshold: 0.5, memory: {n_kc: 128000}}}
-run: [m64_t04, m64_t05, cap300_m64_t04, cap300_m64_t05, cap300_m128_t04, cap300_m128_t05]
+  m128_t05: {memory9: {threshold: 0.5, memory: {n_kc: 128000}}}
+  cap300_m128_t06: {corpus: {n_pool: 1200, n_turns: 1000}, memory9: {threshold: 0.6, memory: {n_kc: 128000}}}
+  cap300_m256_t05: {corpus: {n_pool: 1200, n_turns: 1000}, memory9: {threshold: 0.5, memory: {n_kc: 256000}}}
+# run 1 (20261123-233928): the first six settings; run 2: the m128 setting on the standard corpus, and
+# two tries at the 300-fact capacity
+run: [m128_t05, cap300_m128_t06, cap300_m256_t05]

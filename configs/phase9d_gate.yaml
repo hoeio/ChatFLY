@@ -1,12 +1,12 @@
-# Phase 9d gate (ADR 0014), test seeds 30-39, set before the run: whole conversations (9a corpus,
+# Phase 9d gate (ADR 0014), test seeds 40-49, set before the run: whole conversations (9a corpus,
 # 300 turns) with every part a fly (grammar, act, plan, chained-key memory, speaker).
 # Gate: reply exact >= 0.95 on every seed; controls <= 0.5; ideal-hash memory reported as the
 # ceiling. 9e's mark is read here too: replies grammatical by the reference grammar.
-# Settings chosen on selection seeds 20-24 (results 20261208-223734, 20261208-224728).
+# Settings chosen on selection seeds 20-24 (results 20261208-223734, 20261208-224728, run 3).
 experiment: chat9
 base: configs/phase9_base.yaml
 seed: 0
-seeds: [30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+seeds: [40, 41, 42, 43, 44, 45, 46, 47, 48, 49]   # 30-39 were seen in the 9b gate's failure analysis
 workers: 6
 parts:
   corpus: configs/phase9a_corpus.yaml

@@ -1,4 +1,4 @@
-# Phase 9b gate (ADR 0014), test seeds 30-39, set before the run. The fly agent (grammar fly +
+# Phase 9b gate (ADR 0014), test seeds (see below), set before the run. The fly agent (grammar fly +
 # chained-key memory; render speaks) in 9a's conversations (300 turns, ~100 facts told).
 # Gate: every question form >= 0.97 on every seed; unknown declined >= 0.97; binder and memory
 # no-KC controls <= 0.5. cap300 (1000 turns, ~300 facts) is the capacity sweep, reported against
@@ -6,7 +6,9 @@
 experiment: chat9
 base: configs/phase9_base.yaml
 seed: 0
-seeds: [30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+# run 1 on seeds 30-39 (20261208-224735) failed one object question (binder lost the first two
+# words' order); after the fix the user approved a re-run on new test seeds 40-49 (2026-12-08)
+seeds: [40, 41, 42, 43, 44, 45, 46, 47, 48, 49]
 workers: 6
 parts:
   corpus: configs/phase9a_corpus.yaml

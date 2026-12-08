@@ -16,14 +16,27 @@ from the facts the generator chose, not from parsing its own text.
 """
 
 import logging
+import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 import yaml
 
 from chatfly.toki import (
+    ACCEPT,
+    CLASSES,
+    CONTENT,
+    END,
+    GRAMMAR,
     NAME,
     ROLE,
+    VOCAB,
+    Binder,
+    Fly,
+    Odors,
+    Recall,
+    klass,
     parse,
     tokens,
 )
@@ -57,9 +70,10 @@ def slots_of(words, states):
         ctx = ()
     if not words:
         return None
-    if words[0] in SWAP and "li" in r:  # "mi mute li ...": the words before li are the subject
-        j = r.index("li")
-        r = ["subj"] * j + r[j:]
+    if words[0] in SWAP and "li" in r:  # "mi mute li ...": the modifiers of a bare mi/sina
+        j = r.index("li")  # (read as predicate words until li comes) are the subject
+        if all(x == "pred" for x in r[1:j]):
+            r = ["subj"] * j + r[j:]
     out = {"ctx": ctx, **{k: tuple(w for w, x in zip(words, r) if x == k and w != "a") for k in SLOTS[1:]}}
     if "o" in r:
         out["o"] = True
@@ -104,8 +118,10 @@ def as_fact(s):
     """Slots of a statement -> a fact, or None if it cannot be stored."""
     if not s or s.get("o") or not s["subj"] or not s["pred"] or "seme" in sum((s[k] for k in SLOTS), ()):
         return None
-    if s["ctx"] and s["ctx"][0] != "tenpo":  # only time contexts are asked about ("tenpo seme la")
-        return None
+    if s["ctx"] and (s["ctx"][0] != "tenpo" or set(s["ctx"]) & {"li", "e", "o", "pi"}):
+        return None  # only noun-phrase time contexts are asked about ("tenpo seme la")
+    if s["subj"][0] in SWAP and "pi" in s["subj"]:
+        return None  # "mi taso pi ...": no subject phrase state to speak it from
     P = s["pred"]
     if "ala" in P[1:] and P.index("ala", 1) == 1 and len(P) > 2 and P[2] == P[0]:
         return None  # "P ala P" is a question form
@@ -116,9 +132,10 @@ def as_fact(s):
     return {**{k: s[k] for k in SLOTS}, "pred": P, "neg": neg}
 
 
-def is_question(words, s):
+def p_ala_p(s):
+    """The "P ala P" yes/no question: a word-equality check (glue; the act fly sees words, not pairs)."""
     P = s["pred"]
-    return "seme" in words or (len(P) >= 3 and P[1] == "ala" and P[2] == P[0])
+    return len(P) >= 3 and P[1] == "ala" and P[2] == P[0]
 
 
 def question(s):
@@ -181,12 +198,49 @@ def _raw(words, states):
     return {k: tuple(SWAP.get(x, x) for x in v) if isinstance(v, tuple) else v for k, v in s.items()}
 
 
+def act_table():
+    """The act machine over words (the reference, and the act fly's teaching table): a trie of the
+    social phrases; o -> command, seme -> question (o wins); END -> the act."""
+    phrases = {tuple(p.split()): a for a, (ps, _) in SOCIAL.items() for p in ps}
+    trie = {p[:i] for p in phrases for i in range(len(p) + 1)}
+
+    def name(p):
+        return "t:" + "_".join(p) if p else "start"
+
+    def clause(w, q=False):
+        return "command" if w == "o" else "question" if q or w == "seme" else "clause"
+    t = []
+    for w in VOCAB + [NAME]:
+        t += [(name(p), w, name(p + (w,)) if p + (w,) in trie else clause(w)) for p in sorted(trie)]
+        t += [("clause", w, clause(w)), ("question", w, clause(w, True)), ("command", w, "command")]
+    t += [(name(p), END, phrases.get(p, "statement")) for p in sorted(trie) if p]
+    t += [("clause", END, "statement"), ("question", END, "question"), ("command", END, "command")]
+    return t
+
+
+ACTS = {(a, w): b for a, w, b in act_table()}
+# (act, memory outcome) -> the reply: "fill" = the recalled answer in the question's plan
+PLAN = {("question", "answer"): "fill", ("question", "none"): "unknown", ("statement", "known"): "known",
+        ("statement", "new"): "new"} | {(a, "-"): a for a in [*SOCIAL, "command", "not_understood"]}
+
+
+def act_rule(words):
+    s = "start"
+    for w in words + [END]:
+        s = ACTS[(s, w)]
+    return s
+
+
+def plan_rule(a, o):
+    return PLAN[(a, o)]
+
+
 class Agent:
     """parse: words -> states or None; mem: .tell(parts, phrase) / .ask(parts) -> phrase or None;
-    say: reply slots -> words."""
+    say: reply slots -> words; act: words -> act; plan: (act, outcome) -> reply."""
 
-    def __init__(self, parse_fn, mem, say_fn):
-        self.parse, self.mem, self.say = parse_fn, mem, say_fn
+    def __init__(self, parse_fn, mem, say_fn, act_fn=act_rule, plan_fn=plan_rule):
+        self.parse, self.mem, self.say, self.act_of, self.plan = parse_fn, mem, say_fn, act_fn, plan_fn
         self.fixed = {act: social_slots(r) for act, r in REPLY.items()} | {a: social_slots(r) for a, (_, r) in SOCIAL.items()}
 
     def tell(self, fact):
@@ -194,23 +248,23 @@ class Agent:
             self.mem.tell(parts, ans)
 
     def act(self, text):
-        """-> (act, detail) per clause: the act rules (9c replaces them with flies)."""
+        """-> (act, detail) per clause."""
         out = []
         for words in tokens(text):
             if words is None or NAME in words:
                 out.append(("not_understood", None))
                 continue
-            social = [a for a, (ph, _) in SOCIAL.items() if " ".join(words) in ph]
-            if social:
-                out.append((social[0], None))
+            a = self.act_of(words)
+            if a in SOCIAL:
+                out.append((a, None))
                 continue
             st = self.parse(words)
             s = slots_of(words, st) if st else None
             if s is None:
                 out.append(("not_understood", None))
-            elif s.get("o"):
+            elif a == "command":
                 out.append(("command", None))
-            elif is_question(words, s):
+            elif a == "question" or p_ala_p(s):
                 q = question(s)
                 out.append(("question", q) if q else ("not_understood", None))
             else:
@@ -221,16 +275,15 @@ class Agent:
     def reply(self, text):
         said = []
         for act, d in self.act(text):
+            out, ans = "-", None
             if act == "question":
-                form, parts, plan = d
-                ans = self.mem.ask(parts)
-                said.append(self.say(self.fixed["unknown"] if ans is None else fill(form, plan, ans)))
+                ans = self.mem.ask(d[1])
+                out = "none" if ans is None else "answer"
             elif act == "statement":
-                same = self.mem.ask(keys(d)[0][1]) == keys(d)[0][2]
+                out = "known" if self.mem.ask(keys(d)[0][1]) == keys(d)[0][2] else "new"
                 self.tell(d)
-                said.append(self.say(self.fixed["known" if same else "new"]))
-            else:
-                said.append(self.say(self.fixed[act]))
+            r = self.plan(act, out)
+            said.append(self.say(fill(d[0], d[2], ans) if r == "fill" else self.fixed.get(r, self.fixed["not_understood"])))
         return ". ".join(" ".join(w) for w in said)
 
 
@@ -410,3 +463,295 @@ def exp_corpus9(cfg: dict, seed: int) -> dict:
         rows.append({"seed": s, "turns": len(turns), "oracle": ok / len(turns), "wrong": wrong})
         log.info("%s", rows[-1])
     return {"n_facts": len(facts), "rows": rows, "oracle_min": min(r["oracle"] for r in rows)}
+
+
+# ---- the fly parts ----
+def table_fly(cfg, seed, salt, table, g, control=None, tags=("a", "b")):
+    """A fly taught a table [(a, b, out)]: it smells od(a) | od(b) and says out (probe P3's
+    schedule: epochs of shuffled teaching, then rehearsal of what it gets wrong). Returns a
+    memoized read (a, b) -> out or None; the rate model is deterministic and the fly is not
+    taught any more."""
+    od = Odors(cfg, seed + 100 * salt, cfg["mb"]["n_pn"], cfg["tokens"]["pn_active_frac"])
+    fly = Fly(cfg, seed, salt, sorted({o for *_, o in table}), {**g["fly"], "n_pn": od.n_pn}, control)
+
+    def x(a, b):
+        return np.maximum(od(tags[0], a), od(tags[1], b))
+    rng = np.random.default_rng([seed, 9, salt])
+    for _ in range(g["epochs"]):
+        for i in rng.permutation(len(table)):
+            fly.teach(x(*table[i][:2]), table[i][2])
+    for _ in range(g["rehearse"]):
+        for i in rng.permutation(len(table)):
+            if fly.read(x(*table[i][:2]))[0] != table[i][2]:
+                fly.teach(x(*table[i][:2]), table[i][2])
+    memo = {}
+
+    def read(a, b):
+        if (a, b) not in memo:
+            memo[(a, b)] = fly.read(x(a, b))[0]
+        return memo[(a, b)]
+    return read
+
+
+def grammar_fly(cfg, seed, g, control=None):
+    """The grammar fly (probe P3): smells (state, class), says the next state or X. Returns a
+    parser: words -> states (None = rejected)."""
+    table = [(s, c, GRAMMAR[s].get(c, "X")) for s in GRAMMAR for c in CLASSES]
+    table += [(s, "EOS", "S0" if s in ACCEPT else "X") for s in GRAMMAR]
+    read = table_fly(cfg, seed, 5, table, g, control, ("s", "c"))
+
+    def step(s, c):
+        return read(s, c) or "X"
+
+    def run(words):
+        s, out = "S0", []
+        for w in words + ["EOS"]:
+            s = step(s, klass(w) if w != "EOS" else "EOS")
+            if s == "X":
+                return None
+            out.append(s)
+        return out[:-1]
+    run.step = step  # the speaker tracks its reply's state with the same fly
+    return run
+
+
+def act_fly(cfg, seed, g, control=None):
+    """The act fly: smells (act state, word), says the next act state; at END, the act."""
+    read = table_fly(cfg, seed, 6, act_table(), g, control, ("s", "w"))
+
+    def act(words):
+        s = "start"
+        for w in words + [END]:
+            s = read(s, w)
+            if s is None:
+                return "not_understood"
+        return s
+    act.read = read
+    return act
+
+
+def plan_fly(cfg, seed, g, control=None):
+    """The reply-plan fly: smells (act, memory outcome), says which reply."""
+    read = table_fly(cfg, seed, 8, [(a, o, r) for (a, o), r in PLAN.items()], g, control, ("act", "out"))
+    return lambda a, o: read(a, o) or "not_understood"
+
+
+def speaker_patterns(replies):
+    """Reply slot dicts -> {(state, prev slot, cue slot, cue class): "copy" | particle | END}, read
+    off the reference renderings; ValueError if two replies need different words in one context."""
+    pat = {}
+    for s in replies:
+        cs, target, state, prev, k = cues(s), render(s) + [END], "S0", "-", 0
+        for w in target:
+            cue = cs[k] if k < len(cs) else ("-", "-")
+            key = (state, prev, cue[0], klass(cue[1]) if cue[0] != "-" else "-")
+            out = "copy" if k < len(cs) and w == cue[1] else w
+            if pat.setdefault(key, out) != out:
+                raise ValueError(f"speaker context {key}: {pat[key]} vs {out} in {s}")
+            if w == END:
+                break
+            if out == "copy":
+                prev, k = cue[0], k + 1
+            state = GRAMMAR[state][klass(w)]
+    return pat
+
+
+def speaker_table(pat, words):
+    """Patterns over word classes -> every (state, prev, (slot, word)) -> word the speaker is taught."""
+    t = []
+    for (state, prev, role, c), out in pat.items():
+        if role == "-":
+            t.append((state, prev, ("-", "-"), out))
+            continue
+        for w in words:
+            if klass(w) == c:
+                t.append((state, prev, (role, w), w if out == "copy" else out))
+    return t
+
+
+def speaker_fly(cfg, seed, sp, replies, step, control=None):
+    """The speaker (probe P4 with the previous cue's slot in its state odor). step: the grammar
+    fly's (state, class) -> state, which tracks the reply. Returns say: reply slots -> words."""
+    words = CONTENT + ["pi"]
+    tab = speaker_table(speaker_patterns(replies), words)
+    od = Odors(cfg, seed + 700, cfg["mb"]["n_pn"], cfg["tokens"]["pn_active_frac"])
+    fly = Fly(cfg, seed, 4, words + ["li", "e", "la", END], {**sp["fly"], "n_pn": od.n_pn, "code": tuple(sp["code"])}, control)
+
+    def x(state, prev, cue):
+        return np.maximum(od("s", state, prev), od(*cue))
+    rng = np.random.default_rng([seed, 9, 5])
+    reps = [sp["end_reps"] if o == END else 1 for *_, o in tab]
+    order = np.repeat(np.arange(len(tab)), reps)
+    for _ in range(sp["epochs"]):
+        for i in rng.permutation(order):
+            fly.teach(x(*tab[i][:3]), tab[i][3])
+    for _ in range(sp["rehearse"]):
+        for i in rng.permutation(len(tab)):
+            if fly.read(x(*tab[i][:3]))[0] != tab[i][3]:
+                fly.teach(x(*tab[i][:3]), tab[i][3])
+
+    def say(s):
+        cs, state, prev, k, out = cues(s), "S0", "-", 0, []
+        while len(out) < 24:
+            cue = cs[k] if k < len(cs) else ("-", "-")
+            w = fly.read(x(state, prev, cue))[0]
+            if w is None or w == END:
+                break
+            out.append(w)
+            if k < len(cs) and w == cue[1]:  # the cue pointer (glue; a fly in 8h)
+                prev, k = cue[0], k + 1
+            state = step(state, klass(w))
+            if state == "X":
+                break
+        return out
+    say.n_contexts = len(tab)
+    return say
+
+
+def reply_slots(facts):
+    """Every reply the bot can give about these facts, plus its fixed replies (speaker teaching)."""
+    out = [social_slots(r) for r in REPLY.values()] + [social_slots(r) for _, r in SOCIAL.values()]
+    for f in facts:
+        sw = {k: f[k] for k in SLOTS}
+        out.append({**sw, "pred": f["pred"] + (("ala",) if f["neg"] else ())})
+        for form in forms_of(f):
+            t = _q_text(form, f)
+            kind, _, plan = question(slots_of(t, parse(t)))
+            ans = {"yn": ("ala",) if f["neg"] else ("lon",), "obj": f["obj"], "pred": f["pred"] + (("ala",) if f["neg"] else ()),
+                   "subj": f["subj"], "pmod": f["pred"][1:], "prep": f["pobj"], "ctx": f["ctx"]}[kind]
+            out.append(fill(kind, plan, ans))
+    return out
+
+
+class FlyMemory:
+    """Chained keys (binder) into one recall fly (probe P2): .tell(parts, phrase), .ask(parts)."""
+
+    def __init__(self, cfg, seed, m, control=None):
+        od = Odors(cfg, seed, m["n_pn"], m["pn_active_frac"])
+        self.b = Binder(cfg, seed, od, m["binder"], "no_kc" if control == "binder_no_kc" else None)
+        f = {**m["memory"], "n_pn": od.n_pn, "code": tuple(m["code"])}
+        self.r = Recall(cfg, seed, self.b, f, CONTENT + ["pi"], "no_kc" if control == "memory_no_kc" else None)
+        self.n_teach, self.thr, self.keys = m["n_teach"], m["threshold"], {}
+
+    def key(self, parts):
+        if parts not in self.keys:
+            h = self.b.phrase(*parts[0])
+            for role, ws in parts[1:]:
+                h = self.b(h, self.b.phrase(role, ws))
+            self.keys[parts] = h
+        return self.keys[parts]
+
+    def tell(self, parts, ans):
+        self.r.tell(self.key(parts), ans, self.n_teach)
+
+    def ask(self, parts):
+        return self.r.ask(self.key(parts), self.thr)
+
+
+def fly_agent(cfg, seed, control=None, parse_fn=None):
+    def ctl(part):
+        return "no_kc" if control == f"{part}_no_kc" else None
+    a = Agent(parse_fn or grammar_fly(cfg, seed, cfg["grammar"], ctl("grammar")), FlyMemory(cfg, seed, cfg["memory9"], control), render,
+              act_fly(cfg, seed, cfg["act"], ctl("act")) if "act" in cfg else act_rule,
+              plan_fly(cfg, seed, cfg["plan"], ctl("plan")) if "plan" in cfg else plan_rule)
+    for p in PERSONA:
+        a.tell(_persona(p))
+    return a
+
+
+FACTS = []
+
+
+def merge(a, b):
+    """a with b's values, nested dicts merged."""
+    return {**a, **{k: merge(a[k], v) if isinstance(v, dict) and isinstance(a.get(k), dict) else v for k, v in b.items()}}
+
+
+def _form_of(text):
+    w = text.split()
+    st = parse(w)
+    q = question(slots_of(w, st)) if st else None
+    return q[0] if q else None
+
+
+def _cjob(args):
+    """One conversation with the fly agent; replies scored per question form (render speaks)."""
+    setting, cfg, seed = args
+    if not FACTS:
+        FACTS.extend(tatoeba_facts())
+    c = merge(cfg, cfg.get("settings", {}).get(setting, {}))
+    ctl = c.get("control")
+    t0 = time.time()
+    turns = corpus(c, seed, FACTS)
+    a = fly_agent(c, seed, ctl)
+    by, wrong = {}, []
+    for text, good in turns:
+        r = a.reply(text)
+        form = _form_of(text) if "seme" in text or " ala " in f" {text} " else None
+        kind = (form + ("_unknown" if good == {REPLY["unknown"]} else "")) if form else "other"
+        by.setdefault(kind, []).append(r in good)
+        if r not in good and len(wrong) < 8:
+            wrong.append((text, r, sorted(good)[:2]))
+    out = {"setting": setting, "seed": seed, "all": float(np.mean([x for v in by.values() for x in v])),
+           **{k: [float(np.mean(v)), len(v)] for k, v in sorted(by.items())}, "wrong": wrong, "s": round(time.time() - t0, 1)}
+    known = [x for k, v in by.items() if k not in ("other",) and not k.endswith("_unknown") for x in v]
+    unknown = [x for k, v in by.items() if k.endswith("_unknown") for x in v]
+    out["known_q"], out["unknown_q"] = float(np.mean(known)), float(np.mean(unknown)) if unknown else 1.0
+    log.info("%s", {k: v for k, v in out.items() if k != "wrong"})
+    return out
+
+
+def exp_chat9(cfg: dict, seed: int) -> dict:
+    cfg = {**yaml.safe_load((ROOT / cfg["base"]).read_text()), **cfg}
+    for part, src in cfg.get("parts", {}).items():
+        cfg[part] = yaml.safe_load((ROOT / src).read_text())[part]
+    jobs = [(st, cfg, s) for st in cfg["run"] for s in cfg["seeds"]]
+    with ProcessPoolExecutor(cfg["workers"]) as ex:
+        rows = list(ex.map(_cjob, jobs))
+    summary = {}
+    for st in cfg["run"]:
+        rs = [r for r in rows if r["setting"] == st]
+        keys_ = sorted({k for r in rs for k in r if isinstance(r[k], list) and k != "wrong"})
+        summary[st] = {"all": [round(float(np.mean([r["all"] for r in rs])), 3), round(float(np.min([r["all"] for r in rs])), 3)],
+                       "known_q": [round(float(np.mean([r["known_q"] for r in rs])), 3), round(float(np.min([r["known_q"] for r in rs])), 3)],
+                       "unknown_q": [round(float(np.mean([r["unknown_q"] for r in rs])), 3), round(float(np.min([r["unknown_q"] for r in rs])), 3)],
+                       **{k: [round(float(np.mean([r[k][0] for r in rs if k in r])), 3), round(float(np.min([r[k][0] for r in rs if k in r])), 3),
+                              int(sum(r[k][1] for r in rs if k in r))] for k in keys_}}
+        log.info("%s %s", st, summary[st])
+    return {"rows": rows, "summary": summary}
+
+
+def _ajob(args):
+    """9c: the act fly and the reply-plan fly against their tables, and the act fly on the
+    corpus's utterances against the act rule."""
+    cfg, seed, control = args
+    if not FACTS:
+        FACTS.extend(tatoeba_facts())
+    t0 = time.time()
+    ctl = "no_kc" if control else None
+    table = act_table()
+    act = act_fly(cfg, seed, cfg["act"], ctl)
+    plan = plan_fly(cfg, seed, cfg["plan"], ctl)
+    utts = [w for text, _ in corpus(cfg, seed, FACTS) for w in tokens(text) if w is not None and NAME not in w]
+    out = {"control": control or "fly", "seed": seed, "act_rows": len(table),
+           "act_table": float(np.mean([act.read(a, w) == b for a, w, b in table])),
+           "act_utterances": float(np.mean([act(w) == act_rule(w) for w in utts])), "n_utterances": len(utts),
+           "plan_table": float(np.mean([plan(a, o) == r for (a, o), r in PLAN.items()])), "s": round(time.time() - t0, 1)}
+    log.info("%s", out)
+    return out
+
+
+def exp_acts9(cfg: dict, seed: int) -> dict:
+    cfg = {**yaml.safe_load((ROOT / cfg["base"]).read_text()), **cfg}
+    for part, src in cfg.get("parts", {}).items():
+        cfg[part] = yaml.safe_load((ROOT / src).read_text())[part]
+    jobs = [(cfg, s, c) for c in [None, "no_kc"] for s in cfg["seeds"]]
+    with ProcessPoolExecutor(cfg["workers"]) as ex:
+        rows = list(ex.map(_ajob, jobs))
+    summary = {}
+    for c in ("fly", "no_kc"):
+        rs = [r for r in rows if r["control"] == c]
+        summary[c] = {k: [round(float(np.mean([r[k] for r in rs])), 3), round(float(np.min([r[k] for r in rs])), 3)]
+                      for k in ("act_table", "act_utterances", "plan_table")}
+        log.info("%s %s", c, summary[c])
+    return {"rows": rows, "summary": summary}

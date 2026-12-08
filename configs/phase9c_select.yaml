@@ -1,0 +1,17 @@
+# Phase 9c selection (ADR 0014): the act fly and the reply-plan fly against their tables, and the
+# act fly on the corpus's utterances; no-KC controls. Selection seeds 20-24.
+experiment: acts9
+base: configs/phase9_base.yaml
+seed: 0
+seeds: [20, 21, 22, 23, 24]
+workers: 2
+parts:
+  corpus: configs/phase9a_corpus.yaml
+act:                     # the grammar fly's setting (probe P3)
+  fly: {n_kc: 16000, kc_theta: 850}
+  epochs: 20
+  rehearse: 2
+plan:
+  fly: {n_kc: 16000, kc_theta: 850}
+  epochs: 20
+  rehearse: 2

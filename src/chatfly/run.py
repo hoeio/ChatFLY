@@ -23,7 +23,7 @@ from chatfly.conditioning import exp_conditioning, token_patterns
 from chatfly.fsm import exp_fsm_sweep, exp_multi_fly
 from chatfly.parity import exp_parity, exp_parity_table
 from chatfly.sim import SIMULATORS
-from chatfly.toki_bot import exp_corpus9
+from chatfly.toki_bot import exp_acts9, exp_chat9, exp_corpus9
 from chatfly.toki_probe import (
     exp_probe9_grammar,
     exp_probe9_integrate,
@@ -107,7 +107,7 @@ EXPERIMENTS = {"bench": exp_bench, "conditioning": exp_conditioning, "parity": e
                "multi_fly": exp_multi_fly, "chat": exp_chat, "probe9_memory": exp_probe9_memory,
                "probe9_recall": exp_probe9_recall, "probe9_grammar": exp_probe9_grammar,
                "probe9_speaker": exp_probe9_speaker, "probe9_integrate": exp_probe9_integrate,
-               "corpus9": exp_corpus9}
+               "corpus9": exp_corpus9, "chat9": exp_chat9, "acts9": exp_acts9}
 
 
 def main(argv=None) -> Path:

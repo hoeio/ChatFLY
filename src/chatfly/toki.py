@@ -277,7 +277,7 @@ class Recall:
             self.fly.teach(key, w, times)
             key = self.b(key, self.od("ans", w))
 
-    def ask(self, key, thr, max_len=6):
+    def ask(self, key, thr, max_len=24):
         """The phrase, or None if any step is below the threshold (unknown)."""
         out = []
         while len(out) < max_len:

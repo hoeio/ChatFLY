@@ -1,0 +1,30 @@
+# Phase 9b selection (ADR 0014): the fly agent (grammar fly + chained-key memory; render speaks)
+# in 9a's conversations, on selection seeds 20-24. Chooses the memory size and the threshold;
+# cap300: a 1000-turn conversation that tells ~300 facts (the capacity sweep).
+experiment: chat9
+base: configs/phase9_base.yaml
+seed: 0
+seeds: [20, 21, 22, 23, 24]
+workers: 10
+parts:
+  corpus: configs/phase9a_corpus.yaml
+grammar:                 # probe P3's chosen setting
+  fly: {n_kc: 16000, kc_theta: 850}
+  epochs: 20
+  rehearse: 2
+memory9:                 # probe P2 run 3's setting
+  n_pn: 300
+  pn_active_frac: 0.10
+  code: [2, 20]
+  n_teach: 5
+  threshold: 0.4
+  memory: {n_kc: 64000, kc_theta: 650}
+  binder: {n_kc: 16000, kc_theta: 650, fan_out: 30, signed: true, weighted: false}
+settings:
+  m64_t04: {}
+  m64_t05: {memory9: {threshold: 0.5}}
+  cap300_m64_t04: {corpus: {n_pool: 1200, n_turns: 1000}}
+  cap300_m64_t05: {corpus: {n_pool: 1200, n_turns: 1000}, memory9: {threshold: 0.5}}
+  cap300_m128_t04: {corpus: {n_pool: 1200, n_turns: 1000}, memory9: {memory: {n_kc: 128000}}}
+  cap300_m128_t05: {corpus: {n_pool: 1200, n_turns: 1000}, memory9: {threshold: 0.5, memory: {n_kc: 128000}}}
+run: [m64_t04, m64_t05, cap300_m64_t04, cap300_m64_t05, cap300_m128_t04, cap300_m128_t05]

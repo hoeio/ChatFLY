@@ -122,6 +122,8 @@ In Phase 8:
 
 ## Open directions (not started)
 
+- **Phase 10 (agreed with the user 2026-12-08): memory capacity.** The chained-key memory is reliable to ~100 facts; at ~300 it is not (see `docs/02-roadmap.md`).
+
 - Calibrated speaker outputs, so that perplexity can compete without a sharp decoder.
 - Removing glue: learned routing (three failed tries in Phase 8), a reliable reply decision without thresholds.
 - A spiking version of Phase 7 or Phase 8, and Phase 8 on FlyWire wiring.

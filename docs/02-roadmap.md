@@ -89,3 +89,8 @@ Each phase must pass its acceptance criteria before the next one begins. If it d
 - **9a–9f:** plan and gates proposed in ADR 0014, waiting for the user's approval
 
 The mushroom body is a circuit designed to learn through a small number of trials, so transition-table learning itself (four transitions) is expected to be cheap. The time-consuming parts will be **hyperparameter tuning, achieving reliability, and long-sequence evaluation**. Always estimate simulation time before running.
+
+## Phase 10 — memory capacity (proposed by the user 2026-12-08, not started)
+
+- Why: in 9b selection (seeds 20-24) the chained-key memory held ~100 facts at 1.000, but at ~300 facts no setting kept every question form >= 0.97 on every seed (object questions 0.91-0.93 on the worst seed; 128000 -> 256000 memory KCs helped only a little). One fact is 4-6 keys and each answer a 2-5 step chain, so 300 facts are thousands of associations on 20 output groups.
+- Ideas to test (to be planned in an ADR): several memory flies with keys split by a fixed rule (new glue: say so), forgetting or consolidation of old memories (check the literature first, CLAUDE.md principle 3), sparser keys.

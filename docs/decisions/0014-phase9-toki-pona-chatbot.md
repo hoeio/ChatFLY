@@ -223,7 +223,7 @@ Rate model, synthetic wiring. Values are mean / worst seed. 9b and 9d use test s
 | spiking 1.5 mV | 4 s | 0.98 / 0.89 / 0.55 / 0.26 | 0.356 (0.258) | 0.05 |
 | spiking 2.0 mV | 4 s | 0.83 / 0.58 / 0.41 / 0.28 | 0.282 (0.267) | 0 |
 
-- **Why the keys drift (rate binder, `scripts/sens.py`):** the binder is a hash, so it amplifies differences. A key that differs in 3% of its PNs gives a next key that differs in 22%, and one that differs in 10% gives 40%.
+- **Why the keys drift (rate binder, `scripts/binder_sensitivity.py`):** the binder is a hash, so it amplifies differences. A key that differs in 3% of its PNs gives a next key that differs in 22%, and one that differs in 10% gives 40%.
   - Spike-count noise starts a small difference at every step, and each binding enlarges it. After four steps, even a 4 s window leaves the two builds of a key near chance.
 - **Consequence:** as built, the chained-key memory cannot run on spiking KCs. Longer windows alone do not fix it: the per-step error has to be near zero, because it compounds. This confirms risk 1 above, now in Brian2.
 - Not tested yet: spiking flies (memory, grammar, speaker) with a rate binder; a clean-up step between bindings.

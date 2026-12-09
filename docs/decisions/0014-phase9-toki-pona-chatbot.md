@@ -206,3 +206,24 @@ Rate model, synthetic wiring. Values are mean / worst seed. 9b and 9d use test s
   - About two thirds of the turns are statements and social turns, and their replies do not depend on memory.
   - On questions alone, the memory control falls to 0.29 (known) and 0.00 (unknown), and the binder control to 0.45 and 0.28.
   - This shows the KC layer is needed for the questions. It does not make the gate pass, because the question-only metric was not the one set before the run.
+
+## 9f probe 1 (2026-12-09): chained keys are not stable in the Brian2 binder
+
+`configs/phase9f_keys.yaml`, `results/20261209-220139_phase9f_keys_s0`, selection seeds 20–24.
+
+- **Setup:** the 9d binder (16000 KCs, signed binary fan-out) runs in Brian2. Eight phrases each get a key chain of 4 bindings, as in recall. Every chain is built twice.
+- **Metrics:** the overlap is the fraction of the key's PNs shared by the two builds. Chance, measured between different phrases, is 0.10.
+- **Calibration** (seed 20, scratch): at 2 s, PN→KC 1.5 mV matches the rate binder's KC coding level (0.6%). A single binding of the same input repeats 0.81 of its KCs (Jaccard).
+
+| binder | window | overlap after step 1 / 2 / 3 / 4 (seed 20) | after 4, mean (min) | exact keys |
+|---|---|---|---|---|
+| rate | — | 1 / 1 / 1 / 1 | 1.000 | 1.00 |
+| spiking 1.5 mV | 0.5 s | 0.25 / 0.16 / 0.15 / 0.12 | 0.141 (0.108) | 0 |
+| spiking 1.5 mV | 2 s | 0.73 / 0.32 / 0.21 / 0.16 | 0.155 (0.133) | 0 |
+| spiking 1.5 mV | 4 s | 0.98 / 0.89 / 0.55 / 0.26 | 0.356 (0.258) | 0.05 |
+| spiking 2.0 mV | 4 s | 0.83 / 0.58 / 0.41 / 0.28 | 0.282 (0.267) | 0 |
+
+- **Why the keys drift (rate binder, `scripts/sens.py`):** the binder is a hash, so it amplifies differences. A key that differs in 3% of its PNs gives a next key that differs in 22%, and one that differs in 10% gives 40%.
+  - Spike-count noise starts a small difference at every step, and each binding enlarges it. After four steps, even a 4 s window leaves the two builds of a key near chance.
+- **Consequence:** as built, the chained-key memory cannot run on spiking KCs. Longer windows alone do not fix it: the per-step error has to be near zero, because it compounds. This confirms risk 1 above, now in Brian2.
+- Not tested yet: spiking flies (memory, grammar, speaker) with a rate binder; a clean-up step between bindings.

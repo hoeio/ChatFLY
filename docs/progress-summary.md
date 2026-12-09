@@ -32,7 +32,7 @@ Goal (ADR 0014, accepted by the user 2026-11-23): a Toki Pona chatbot made of fl
 | 9c | dialogue acts and persona as flies | **passed**: act and plan tables 1.000 (seeds 30–39); no-KC act on utterances 0.023 |
 | 9d | whole conversations, 300 turns, test seeds | **fly passed, controls not**: reply exact 1.000 on every seed (= ideal-hash ceiling); speaker/grammar no-KC ≤ 0.08; memory/binder no-KC max 0.66/0.75 on all turns (questions only: ≤ 0.55). ADR 0014 |
 | 9e | chatbot demo (terminal, web) | built (`configs/phase9e_demo.yaml`) |
-| 9f | spiking | |
+| 9f | spiking | probe 1 **negative**: chained keys in the Brian2 binder drift to near chance after 4 bindings (overlap 0.36 at a 4 s window; rate 1.000). The binder amplifies spike noise. Direction waits for the user |
 
 ## Phase 7 in one table (7f, test seeds 70–74)
 

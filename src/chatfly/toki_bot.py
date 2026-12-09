@@ -664,14 +664,16 @@ class FlyMemory:
             self.keys[parts] = h
         return self.keys[parts]
 
+    # a misparse (9d gate, grammar_no_kc, seed 47) can put a particle in an answer ("e": the recall
+    # fly has no label for it) or leave a key part empty (no odor to smell): not stored / unknown
     def tell(self, parts, ans):
-        # a misparse can put a particle in a slot (9d gate, grammar_no_kc, seed 47: "e"); the recall
-        # fly has no label for it, so the fact is not stored, as if never told
-        if any(w not in self.r.fly.idx for w in ans):
+        if any(not ws for _, ws in parts) or any(w not in self.r.fly.idx for w in ans):
             return
         self.r.tell(self.key(parts), ans, self.n_teach)
 
     def ask(self, parts):
+        if any(not ws for _, ws in parts):
+            return None
         return self.r.ask(self.key(parts), self.thr)
 
 

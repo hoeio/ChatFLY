@@ -227,3 +227,38 @@ Rate model, synthetic wiring. Values are mean / worst seed. 9b and 9d use test s
   - Spike-count noise starts a small difference at every step, and each binding enlarges it. After four steps, even a 4 s window leaves the two builds of a key near chance.
 - **Consequence:** as built, the chained-key memory cannot run on spiking KCs. Longer windows alone do not fix it: the per-step error has to be near zero, because it compounds. This confirms risk 1 above, now in Brian2.
 - Not tested yet: spiking flies (memory, grammar, speaker) with a rate binder; a clean-up step between bindings.
+
+## 9f probe 2 (2026-12-10): spiking memory fly with the rate binder (user's choice after probe 1)
+
+`configs/phase9f_recall.yaml`. Phrase recall as in P2 at reduced scale: 16000 memory KCs, 20 facts plus 20 unknown, selection seeds 20–22. The binder is the rate binder; the memory fly runs in Brian2. Each row gives the worst of the known and declined scores, at the best threshold (mean, min).
+
+| memory | window | result |
+|---|---|---|
+| rate, 16000 KCs | — | **0.966 (0.95)** |
+| spiking, PN→KC 2.0 mV | 0.5 s | 0.20 (0.15) |
+| spiking, 3.0 mV | 0.5 s / 1 s | 0.00 |
+| spiking, 2.0 mV | 1 s | 0.43 (0.40) |
+| spiking, 2.0 mV, KC→MBON 2 mV (run 2) | 1 s | 0.60 (0.55) |
+| spiking, 2.0 mV (run 2) | 2 s | 0.667 (0.65) |
+
+Run 1: `results/20261209-223453_phase9f_recall_s0`. Run 2: `results/20261210-025803_phase9f_recall_s0`. A 2 s job takes about 3 h.
+
+**Diagnosis** (seed 20, single-fly scratch tests, 180 keys at 0.5 s unless noted):
+
+1. **The KC code separates keys.** Different keys have a KC-rate correlation of 0.00. The same key presented twice correlates at 0.7 (0.5 s) and 0.9 (2 s).
+2. **The spiking fly picks the right word.**
+   - Single keys: 1.00, at 30 and at 180 keys.
+   - Instrumented recall: 0.97 of steps.
+   - Uniform labels: known and unknown confidence separate (known p10 0.59, unknown p90 0.46; at 2 s, 0.53 vs 0.15).
+3. **Failure: recall's label mix.** END is taught on about a third of the keys. With that mix, an unknown key reads `#` with the same confidence as a known key (p10 0.82 vs p90 0.82), so it is not declined.
+   - Cause: the spiking code is dense, 1.9% of KCs per key versus 0.04% in the rate memory. Each KC is in about 3.6 of 180 keys.
+   - Near-threshold KCs also fire by chance. Teaching every key depresses their weights for every label but the most frequent one, so any key's KCs favour END.
+4. **Partial fixes:**
+   - A sparser code from a lower PN→KC weight or a stronger APL leaves the MBONs silent (accuracy about 0.5).
+   - Learning only from strongly driven KCs (`readout.kc_active_hz` per fly) gives a thin margin:
+     - 6 Hz: known p10 0.51 vs unknown p90 0.39;
+     - 10 Hz: 0.26 vs 0.17;
+     - 16 Hz: no separation.
+   - Unknown keys still read `#` most often.
+
+**What it shows:** the rate memory's capacity comes from a code that is both very sparse and noiseless. Spiking KCs at this setting are about 50× denser, and stray spikes make their code noisy at the margin. So the spiking memory's capacity is far smaller, and a frequent label absorbs unknown keys. The capacity question is Phase 10's subject; 9f shows it is the limiting factor for spiking.

@@ -141,6 +141,7 @@ def mb_sim(cfg, part, n_out, n_pn, seed):
     c["mb"].update(compartments=[str(i) for i in range(n_out)], n_kc=part["n_kc"], n_pn=n_pn)
     c["rate"]["kc_theta"] = part["kc_theta"]
     c["spiking"].update(part.get("spiking", {}))
+    c["readout"].update(part.get("readout", {}))  # e.g. kc_active_hz: the KC rate that makes it eligible to learn
     c["protocol"]["duration_ms"] = part.get("duration_ms", c["protocol"]["duration_ms"])
     return SIMULATORS[part.get("model", "rate")](c, seed), c
 

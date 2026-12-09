@@ -15,8 +15,13 @@ recall:
   n_pn: 300
   pn_active_frac: 0.10
   code: [2, 20]
-  thresholds: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]
-  variants: [rate16k, spk_w2_500, spk_w3_500, spk_w2_1000, spk_w3_1000]
+  thresholds: [0.2, 0.25, 0.3, 0.35, 0.4, 0.5]
+  # run 1 (20261209-223453): rate16k all 0.966; spiking best 0.43 (2.0 mV, 1 s). Diagnosis (seed 20,
+  # scratch): the spiking fly picks the right word (0.97 of recall steps, 1.00 of 180 single keys), but
+  # its confidence for known and unknown keys overlaps at 0.5 s (known p10 0.45, unknown p90 0.38):
+  # too few MBON spikes. Single fly, 180 keys: margin 0.13 at 0.5 s; 0.19 with w_kc_mbon_mv 2;
+  # none from 16 MBONs per group; 0.38 at 2 s. Run 2 tests those two.
+  variants: [spk_w2_m2_1000, spk_w2_2000]
   memory: {n_kc: 16000, kc_theta: 650}
   memory_variants:
     rate16k: {}
@@ -24,4 +29,6 @@ recall:
     spk_w3_500: {model: spiking, spiking: {w_pn_kc_mv: 3.0}, duration_ms: 500.0}
     spk_w2_1000: {model: spiking, spiking: {w_pn_kc_mv: 2.0}, duration_ms: 1000.0}
     spk_w3_1000: {model: spiking, spiking: {w_pn_kc_mv: 3.0}, duration_ms: 1000.0}
+    spk_w2_m2_1000: {model: spiking, spiking: {w_pn_kc_mv: 2.0, w_kc_mbon_mv: 2.0}, duration_ms: 1000.0}
+    spk_w2_2000: {model: spiking, spiking: {w_pn_kc_mv: 2.0}, duration_ms: 2000.0}
   binder: {n_kc: 16000, kc_theta: 650, fan_out: 30, signed: true, weighted: false}

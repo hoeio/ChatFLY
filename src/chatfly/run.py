@@ -30,6 +30,7 @@ from chatfly.toki_probe import (
     exp_probe9_memory,
     exp_probe9_recall,
     exp_probe9_speaker,
+    exp_probe9_spike_keys,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -107,6 +108,7 @@ EXPERIMENTS = {"bench": exp_bench, "conditioning": exp_conditioning, "parity": e
                "multi_fly": exp_multi_fly, "chat": exp_chat, "probe9_memory": exp_probe9_memory,
                "probe9_recall": exp_probe9_recall, "probe9_grammar": exp_probe9_grammar,
                "probe9_speaker": exp_probe9_speaker, "probe9_integrate": exp_probe9_integrate,
+               "probe9_spike_keys": exp_probe9_spike_keys,
                "corpus9": exp_corpus9, "chat9": exp_chat9, "acts9": exp_acts9}
 
 

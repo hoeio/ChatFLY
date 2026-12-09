@@ -1,0 +1,20 @@
+# Phase 9f probe 1 (ADR 0014): are chained keys stable in the Brian2 binder? Each phrase's key chain
+# (n_bind bindings, as in recall) is built twice; same_last = fraction of the key's PNs shared
+# between the two builds after the last binding (1.0 = the same odor), other_last = the same for
+# two different phrases (chance level). Window = presentation length. Selection seeds only.
+# w_pn_kc_mv: calibration on seed 20 (scratch, not a run): 1.5 mV at 2 s matches the rate binder's
+# KC coding level (0.6%); 2 mV at 0.5 s fires 5% of KCs.
+experiment: probe9_spike_keys
+base: configs/phase9_base.yaml
+seed: 0
+select_seeds: [20, 21, 22, 23, 24]
+workers: 10
+keys:
+  n_pn: 300
+  pn_active_frac: 0.10
+  n_phrases: 8
+  n_bind: 4
+  binder: {n_kc: 16000, kc_theta: 650, fan_out: 30, signed: true, weighted: false}  # the 9d binder
+  rate_windows: [500.0]
+  windows: [500.0, 1000.0, 2000.0, 4000.0]
+  w_pn_kc_mv: [1.5, 2.0]

@@ -134,11 +134,15 @@ class Odors:
         return r
 
 
-def mb_cfg(cfg, n_out, n_kc, kc_theta, n_pn):
+def mb_sim(cfg, part, n_out, n_pn, seed):
+    """(simulator, its cfg) for one fly or binder. part: n_kc, kc_theta (rate); optional model
+    ("rate" or "spiking", 9f), spiking (overrides, e.g. w_pn_kc_mv) and duration_ms (the window)."""
     c = copy.deepcopy(cfg)
-    c["mb"].update(compartments=[str(i) for i in range(n_out)], n_kc=n_kc, n_pn=n_pn)
-    c["rate"]["kc_theta"] = kc_theta
-    return c
+    c["mb"].update(compartments=[str(i) for i in range(n_out)], n_kc=part["n_kc"], n_pn=n_pn)
+    c["rate"]["kc_theta"] = part["kc_theta"]
+    c["spiking"].update(part.get("spiking", {}))
+    c["protocol"]["duration_ms"] = part.get("duration_ms", c["protocol"]["duration_ms"])
+    return SIMULATORS[part.get("model", "rate")](c, seed), c
 
 
 class Fly:
@@ -153,8 +157,7 @@ class Fly:
         pick = np.random.default_rng([seed, 9, salt]).permutation(len(sets))[:len(labels)] if k > 1 else range(len(labels))
         self.labels, self.code = list(labels), [list(sets[i]) for i in pick]
         self.idx = {x: i for i, x in enumerate(self.labels)}
-        c = mb_cfg(cfg, n, f["n_kc"], f["kc_theta"], f["n_pn"])
-        self.sim = SIMULATORS["rate"](c, seed * 1000 + salt)
+        self.sim, c = mb_sim(cfg, f, n, f["n_pn"], seed * 1000 + salt)
         if control == "no_kc":
             self.sim = PNDirect(self.sim, c, n, np.random.default_rng([seed, 9, salt, 1]), False)
         self.n, self.dur, self.control = n, c["protocol"]["duration_ms"], control
@@ -193,8 +196,8 @@ class Binder:
     control "no_kc": the union itself is re-encoded (the same top-k rule on PN rates)."""
 
     def __init__(self, cfg, seed, odors, b, control=None):
-        c = mb_cfg(cfg, 1, b["n_kc"], b["kc_theta"], odors.n_pn)
-        self.sim, self.od, self.control = SIMULATORS["rate"](c, seed * 1000 + 77), odors, control
+        self.sim, c = mb_sim(cfg, b, 1, odors.n_pn, seed * 1000 + 77)
+        self.od, self.control = odors, control
         rng = np.random.default_rng([seed, 9, 78])
         self.out = rng.integers(odors.n_pn, size=(b["n_kc"], b["fan_out"]))
         self.tie = rng.random(odors.n_pn) * 1e-3

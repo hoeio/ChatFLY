@@ -493,3 +493,52 @@ def exp_probe9_integrate(cfg: dict, seed: int) -> dict:
                for k in rows[0] if k not in ("seed", "s")}
     log.info("summary %s", summary)
     return {"rows": rows, "summary": summary}
+
+
+def _kjob(args):
+    """9f: is a chained key the same odor when built twice by the noisy (Brian2) binder?"""
+    window, w, cfg, seed = args
+    m, t0 = cfg["keys"], time.time()
+    od = Odors(cfg, seed, m["n_pn"], m["pn_active_frac"])
+    b = {**m["binder"], "duration_ms": window}
+    if w is not None:
+        b.update(model="spiking", spiking={"w_pn_kc_mv": w})
+    binder = Binder(cfg, seed, od, b)
+    rng = np.random.default_rng([seed, 9, 5])
+    words = [w_ for w_ in CONTENT if w_ not in ("mi", "sina")]
+    phrases = [list(rng.choice(words, m["n_bind"] + 1, replace=False)) for _ in range(m["n_phrases"])]
+
+    def chain(ws):
+        h, out = od("subj", ws[0]), []
+        for x in ws[1:]:
+            h = binder(h, od("ans", x))
+            out.append(h > od.off)
+        return out
+
+    def overlap(a, c):
+        return float((a & c).sum() / od.k)
+    runs = [[chain(p) for p in phrases] for _ in range(2)]
+    same = [float(np.mean([overlap(runs[0][i][j], runs[1][i][j]) for i in range(len(phrases))])) for j in range(m["n_bind"])]
+    exact = float(np.mean([np.array_equal(runs[0][i][-1], runs[1][i][-1]) for i in range(len(phrases))]))
+    other = float(np.mean([overlap(runs[0][i][-1], runs[0][i - 1][-1]) for i in range(len(phrases))]))
+    kc = binder.sim.present(np.maximum(od("subj", phrases[0][0]), od("ans", phrases[0][1])), b["duration_ms"])["kc"]
+    out = {"window": window, "w": w, "seed": seed, "same_by_step": [round(x, 3) for x in same], "same_last": same[-1],
+           "exact_last": exact, "other_last": other, "kc_coding": float((kc >= binder.thr).mean()), "s": round(time.time() - t0, 1)}
+    log.info("%s", out)
+    return out
+
+
+def exp_probe9_spike_keys(cfg: dict, seed: int) -> dict:
+    cfg = with_base(cfg)
+    m = cfg["keys"]
+    grid = [(win, None) for win in m["rate_windows"]] + [(win, w) for win in m["windows"] for w in m["w_pn_kc_mv"]]
+    jobs = [(win, w, cfg, s) for win, w in grid for s in cfg["select_seeds"]]
+    with ProcessPoolExecutor(cfg["workers"]) as ex:
+        rows = list(ex.map(_kjob, jobs))
+    summary = {}
+    for win, w in grid:
+        rs = [r for r in rows if r["window"] == win and r["w"] == w]
+        summary[f"{'rate' if w is None else w}/{win}"] = {k: [round(float(np.mean([r[k] for r in rs])), 3), round(float(np.min([r[k] for r in rs])), 3)]
+                                                          for k in ("same_last", "exact_last", "other_last", "kc_coding")}
+        log.info("%s/%s %s", w, win, summary[f"{'rate' if w is None else w}/{win}"])
+    return {"rows": rows, "summary": summary}

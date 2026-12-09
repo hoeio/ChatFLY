@@ -177,3 +177,32 @@ Each new rule is tried as a fly first, as the user asked in Phase 8.
   - `configs/phase9_base.yaml` holds the mushroom-body parameters from `phase6_zumi.yaml`;
   - `web.py` serves the Phase 5 demo until 9e.
 - **Note:** some real Tatoeba clauses have adult content (the corpus is unfiltered). The demo (9e) will need a word filter.
+
+## 9b–9d results (2026-12-09): the fly passes; the memory and binder controls do not
+
+Rate model, synthetic wiring. Values are mean / worst seed. 9b and 9d use test seeds 40–49. The first 9b run on seeds 30–39 (`20261208-224735`) failed one object question. The binder had lost the order of a phrase's first two words. After the fix (`62375f0`), the user approved a re-run on new seeds. 9c uses seeds 30–39.
+
+- **9b** (`results/20261208-231856_phase9b_gate_s0`):
+  - Fly: every question form and unknown declined **1.000 on every seed**. Reply grammaticality 1.000.
+  - Capacity (~300 facts): all turns 0.992 / 0.984 (reported; Phase 10).
+- **9c** (`results/20261208-224735_phase9c_gate_s0`):
+  - Fly: act and plan tables **1.000**.
+  - No-KC (reported, as 8b-3): act table 0.941 / 0.872, act on real utterances 0.023, plan table 1.000. The plan table is a lookup.
+- **9d** (`results/20261209-191238_phase9d_gate_s0`):
+  - Fly: reply exact **1.000 on every seed**. Speaker table 1.000, grammatical 1.000. This equals the ideal-hash memory ceiling (1.000).
+- **Controls** (9d; 9b gives the same memory and binder numbers):
+
+| control | all turns | known questions | unknown questions |
+|---|---|---|---|
+| speaker_no_kc | 0.000 / max 0.000 | 0.000 | 0.000 |
+| grammar_no_kc | 0.041 / max 0.082 | 0.000 | 0.000 |
+| memory_no_kc | 0.628 / max 0.658 | 0.292 / max 0.386 | 0.000 |
+| binder_no_kc | 0.707 / max 0.750 | 0.453 / max 0.545 | 0.280 / max 0.400 |
+
+- **Verdict (user decision 2026-12-09, strict reading):** "controls ≤ 0.5" means all turns, on every seed. Under that reading:
+  - The speaker and grammar controls pass.
+  - **memory_no_kc and binder_no_kc do not pass.** So the 9b and 9d gates are **not passed** on the control criterion. The fly's own accuracy criteria are passed.
+- **Why the controls stay above 0.5:**
+  - About two thirds of the turns are statements and social turns, and their replies do not depend on memory.
+  - On questions alone, the memory control falls to 0.29 (known) and 0.00 (unknown), and the binder control to 0.45 and 0.28.
+  - This shows the KC layer is needed for the questions. It does not make the gate pass, because the question-only metric was not the one set before the run.

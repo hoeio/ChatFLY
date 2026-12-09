@@ -1,0 +1,27 @@
+# Phase 9f probe 2 (ADR 0014; the user chose "spiking flies with a rate binder", 2026-12-09):
+# phrase recall (probe9_recall) with the rate binder and a Brian2 memory fly, at reduced scale
+# (16000 memory KCs, 20 facts; the rate memory at the same scale is the reference).
+# Calibration (seed 20, scratch): one key odor at 0.5 s fires 2.0% of KCs at 2.0 mV (MBONs ~28 Hz),
+# 7.5% at 3.0 mV (repeat overlap 0.30 / 0.70); the rate memory fires 0.04%. Selection seeds only.
+experiment: probe9_recall
+base: configs/phase9_base.yaml
+seed: 0
+select_seeds: [20, 21, 22]
+workers: 10
+recall:
+  n_facts: [20]
+  n_unknown: 20
+  n_teach: 5
+  n_pn: 300
+  pn_active_frac: 0.10
+  code: [2, 20]
+  thresholds: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]
+  variants: [rate16k, spk_w2_500, spk_w3_500, spk_w2_1000, spk_w3_1000]
+  memory: {n_kc: 16000, kc_theta: 650}
+  memory_variants:
+    rate16k: {}
+    spk_w2_500: {model: spiking, spiking: {w_pn_kc_mv: 2.0}, duration_ms: 500.0}
+    spk_w3_500: {model: spiking, spiking: {w_pn_kc_mv: 3.0}, duration_ms: 500.0}
+    spk_w2_1000: {model: spiking, spiking: {w_pn_kc_mv: 2.0}, duration_ms: 1000.0}
+    spk_w3_1000: {model: spiking, spiking: {w_pn_kc_mv: 3.0}, duration_ms: 1000.0}
+  binder: {n_kc: 16000, kc_theta: 650, fan_out: 30, signed: true, weighted: false}

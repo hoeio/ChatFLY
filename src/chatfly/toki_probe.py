@@ -126,7 +126,8 @@ def _rjob(args):
     od = Odors(cfg, seed, m.get("n_pn", cfg["mb"]["n_pn"]), m.get("pn_active_frac", cfg["tokens"]["pn_active_frac"]))
     bc = {**m["binder"], **m.get("noisy_binder", {}), "poisson": True} if variant.startswith("noisy") else m["binder"]
     b = Binder(cfg, seed, od, bc, "no_kc" if variant == "binder_no_kc" else None)
-    f = {**m["memory"], "n_pn": od.n_pn, **({"code": tuple(m["code"])} if variant != "onehot" else {})}
+    f = {**m["memory"], "n_pn": od.n_pn, **({"code": tuple(m["code"])} if variant != "onehot" else {}),
+         **m.get("memory_variants", {}).get(variant, {})}  # 9f: e.g. a spiking memory fly
     mem = Recall(cfg, seed, b, f, CONTENT + [NAME], "no_kc" if variant == "memory_no_kc" else None)
 
     def k(*parts):  # one key per question kind: (S, P) -> O ; (S, li) -> P ; (who, P, O) -> S

@@ -113,3 +113,15 @@ The eLife pages were bot-blocked, so these were read on PMC: Li et al. 2020 (htt
 - **Preverbs (verified, same source family, https://sona.pona.la/wiki/verb):** the core preverbs in *Toki Pona: The Language of Good* are awen, kama, ken, lukin, sona, wile; no particle marks them. Our grammar treats them as predicate words (no class of their own).
 - **`la` (verified, https://sona.pona.la/wiki/la):** what comes before `la` is context for the rest; a fronted `lon` phrase may drop `lon`; it can mark a condition.
 - **FlyWire ALPNs per side:** 139 uniglomerular + 201 multiglomerular = 340 (already recorded for ADR 0013 8a-2); Phase 9 uses a 300-PN key space at 10% (arbitrary, chosen on seed 10).
+
+### 2026-12-13 (Phase 10): forgetting and memory capacity in the mushroom body
+
+Search summaries only (2026-12-13); full texts not read, so the details below are **unverified** until read.
+
+- **Active forgetting via Rac (Shuai et al. 2010, Cell):** Rac activity in MB neurons sets the rate of memory decay; higher Rac makes memories fade faster; forgetting runs on a pathway separate from the cAMP pathway used to form memories. https://pubmed.ncbi.nlm.nih.gov/20178749/
+- **Dopamine drives both learning and forgetting (Berry et al. 2012, Neuron):** the dDA1 receptor is needed to acquire memories and DAMB to forget them. The forgetting signal is attributed to PPL1 DANs (later review). https://pmc.ncbi.nlm.nih.gov/articles/PMC4083655 , https://pmc.ncbi.nlm.nih.gov/articles/PMC4926877
+- **Rac1 in MBONs during forgetting:** https://pmc.ncbi.nlm.nih.gov/articles/PMC7477079/
+- **Sparseness and discrimination (Lin et al. 2014):** KC–APL feedback keeps KC responses sparse; breaking it makes responses denser and impairs discrimination of similar odors. https://pubmed.ncbi.nlm.nih.gov/24561998/
+- **KC variability vs sparse coding (Abdelrahman, Vasilaki & Lin 2021, PNAS):** realistic KC variability degrades memory performance, and compensatory variability in network parameters restores it. https://eprints.whiterose.ac.uk/181348/
+- **Review:** Parnas, Manoim & Lin 2024, Learn. Mem. https://eprints.whiterose.ac.uk/id/eprint/214777/
+- No published formula for the number of storable associations was found in this search. Phase 10 measures capacity directly.

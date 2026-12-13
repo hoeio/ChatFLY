@@ -19,6 +19,7 @@ fly. Every number below is from held-out test seeds unless noted. The details ar
 | Phase 7 | the fly says its own Zumi replies, word by word ("GPT-2 level in Zumi") | 7a pass; **7b–7f gates not passed**. Closed by the user. Results below |
 | Phase 8 | a subset of Toki Pona (112 content words): eight flies hold a whole conversation | **pass** (8h-4), closed by the user. Hypotheses H1–H6 supported. Results below |
 | Phase 9 | a Toki Pona chatbot over real sentences (Tatoeba) | 9a, 9c passed; 9b, 9d: the fly scores 1.000 on test seeds but the memory/binder no-KC controls stay above 0.5 on all turns, so **gates not passed** (strict reading, user decision 2026-12-09) |
+| Phase 10 | memory capacity | **started** 2026-12-13: step 1, the baseline curve (300/1000/2000 turns, fly vs ideal binder, seeds 20–22), running |
 
 ## Phase 9 status
 
@@ -32,7 +33,7 @@ Goal (ADR 0014, accepted by the user 2026-11-23): a Toki Pona chatbot made of fl
 | 9c | dialogue acts and persona as flies | **passed**: act and plan tables 1.000 (seeds 30–39); no-KC act on utterances 0.023 |
 | 9d | whole conversations, 300 turns, test seeds | **fly passed, controls not**: reply exact 1.000 on every seed (= ideal-hash ceiling); speaker/grammar no-KC ≤ 0.08; memory/binder no-KC max 0.66/0.75 on all turns (questions only: ≤ 0.55). ADR 0014 |
 | 9e | chatbot demo (terminal, web) | built (`configs/phase9e_demo.yaml`) |
-| 9f | spiking | probe 1 **negative**: chained keys drift in a Brian2 binder (the hash amplifies spike noise). Probe 2 (rate binder, spiking memory, 20 facts): best 0.667 vs rate 0.966. The spiking KC code is ~50× denser, so the frequent END label absorbs unknown keys. Capacity limits the spiking memory (ADR 0014) |
+| 9f | spiking | probe 1 **negative**: chained keys drift in a Brian2 binder (the hash amplifies spike noise). Probe 2 (rate binder, spiking memory, 20 facts): best 0.667 vs rate 0.966. The spiking KC code is ~50× denser, so the frequent END label absorbs unknown keys. Capacity limits the spiking memory (ADR 0014). **Closed as a report** (2026-12-13; 9f had no gate); the capacity question moves to Phase 10 |
 
 ## Phase 7 in one table (7f, test seeds 70–74)
 

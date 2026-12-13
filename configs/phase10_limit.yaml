@@ -1,0 +1,16 @@
+# Phase 10 step 3 (ADR 0015): (a) control: 512000 KCs at the 5-claw coding level, 2000 turns (is
+# step 2's gain the sparser code or the KC count?); (b) the 7-claw 512000 memory at 4000 turns
+# (~1200 facts): where is its limit? Selection seeds 20-22; a measurement, no gate.
+experiment: chat9
+base: configs/phase9_base.yaml
+seed: 0
+seeds: [20, 21, 22]
+workers: 6
+parts:
+  corpus: configs/phase9a_corpus.yaml
+  grammar: configs/phase9b_select.yaml
+  memory9: configs/phase9d_select.yaml
+settings:
+  c5_m512_t2000: {corpus: {n_pool: 2400, n_turns: 2000}, memory9: {memory: {n_kc: 512000}}}
+  c7_m512_t4000: {corpus: {n_pool: 4800, n_turns: 4000}, memory9: {memory: {n_kc: 512000, claws_per_kc: 7, kc_theta: 850}}}
+run: [c7_m512_t4000, c5_m512_t2000]

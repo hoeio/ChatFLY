@@ -35,13 +35,35 @@
   - At 4 of 5 claws (10% of PNs active) the coding level is 0.046%, about 59 KCs per key at 128000 KCs.
   - END is the most frequent label (once per phrase), so worn-out keys read END. This is the same failure as in 9f probe 2, where it came from a denser code.
 
-## Step 2: what limits the recall fly (running)
+## Step 2: what limits the recall fly (2026-12-13)
 
 `configs/phase10_sweep.yaml`, 2000 turns, seeds 20–22. Predictions, set before the run:
 
 - **256000 KCs:** the coding level is the same, so little gain.
 - **Fewer teaching repetitions** (`n_teach` 2 or 1 instead of 5): weaker overwrites, so older keys keep more of their weight. The confidence may fall.
 - **A sparser code:** 7 claws with at least 5 active (`kc_theta` 850), and 512000 KCs to keep about 90 KCs per key. That is a 2.6× lower coding level, so it should help. 7 claws is within the EM range, 5.2 ± 1.6 (Zheng 2022, research notes).
+
+Result (`results/20261213-223424_phase10_sweep_s0`; mean / worst seed; baseline = step 1's 2000 turns, 0.941):
+
+| setting | all | known questions | unknown declined | s per job |
+|---|---|---|---|---|
+| baseline (128000 KCs, 5 claws, n_teach 5) | 0.941 / 0.931 | 0.921 | 0.762 | ~510 |
+| 256000 KCs | 0.945 / 0.936 | 0.928 | 0.748 | ~1200 |
+| n_teach 2 | 0.834 / 0.821 | 0.572 | 0.972 | ~350 |
+| n_teach 1 | 0.656 / 0.652 | 0.140 | 1.000 | ~200 |
+| **7 claws, ≥ 5 active, 512000 KCs** | **1.000 / 0.999** | **0.999 / 0.998** | **1.000** | ~2800 |
+| same, n_teach 2 | 0.767 / 0.749 | 0.393 | 1.000 | ~1000 |
+
+- **More KCs at the same coding level do not help** (as predicted).
+- **The sparser code fixes the loss at ~600 facts:** every question form ≥ 0.993 on every seed, and every unknown declined (as predicted).
+- **Fewer teaching repetitions hurt (prediction wrong).** Known questions fall to 0.57 (n_teach 2) and 0.14 (n_teach 1), while unknowns are still declined. One or two teachings leave the label's margin too small for the 0.5 threshold. Overwriting is not the only cost; the confidence is.
+- **Open:** is the gain the sparser code, or 512000 KCs alone? The 5-claw 512000 control is in step 3.
+
+## Step 3: control and the new limit (running)
+
+`configs/phase10_limit.yaml`, seeds 20–22:
+- 512000 KCs with 5 claws at 2000 turns. The prediction is no gain, as with 256000.
+- The 7-claw memory at 4000 turns (~1200 facts), to find its limit.
 
 ## Options for the remaining steps (after step 2)
 

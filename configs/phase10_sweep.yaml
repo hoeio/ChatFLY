@@ -1,0 +1,25 @@
+# Phase 10 step 2: what limits the recall fly at ~600 facts (2000 turns)? Step 1
+# (results/20261213-221802_phase10_curve_s0): 300 turns 1.000, 1000 turns 0.995, 2000 turns 0.941,
+# and the ideal binder is no better (0.949), so the recall fly is the limit.
+# Reasoning: the dopamine rule recovers the label's groups toward w0 and depresses the rest, so a KC
+# keeps mostly its latest association. Overwriting depends on the associations per KC
+# (= associations x coding level), not on the KC count. Predictions: m256 (more KCs, same coding
+# level) helps little; fewer teaching repetitions (weaker overwrite) or a sparser code (7 claws,
+# >= 5 active: 2.6x sparser) with more KCs helps. Selection seeds 20-22; a measurement, no gate.
+experiment: chat9
+base: configs/phase9_base.yaml
+seed: 0
+seeds: [20, 21, 22]
+workers: 6
+parts:
+  corpus: configs/phase9a_corpus.yaml
+  grammar: configs/phase9b_select.yaml
+  memory9: configs/phase9d_select.yaml
+t2000: &t2000 {n_pool: 2400, n_turns: 2000}
+settings:
+  m256: {corpus: *t2000, memory9: {memory: {n_kc: 256000}}}
+  teach2: {corpus: *t2000, memory9: {n_teach: 2}}
+  teach1: {corpus: *t2000, memory9: {n_teach: 1}}
+  c7_m512: {corpus: *t2000, memory9: {memory: {n_kc: 512000, claws_per_kc: 7, kc_theta: 850}}}
+  c7_m512_teach2: {corpus: *t2000, memory9: {n_teach: 2, memory: {n_kc: 512000, claws_per_kc: 7, kc_theta: 850}}}
+run: [c7_m512, c7_m512_teach2, m256, teach2, teach1]

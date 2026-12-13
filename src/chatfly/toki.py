@@ -135,10 +135,11 @@ class Odors:
 
 
 def mb_sim(cfg, part, n_out, n_pn, seed):
-    """(simulator, its cfg) for one fly or binder. part: n_kc, kc_theta (rate); optional model
+    """(simulator, its cfg) for one fly or binder. part: n_kc, kc_theta (rate); optional claws_per_kc, model
     ("rate" or "spiking", 9f), spiking (overrides, e.g. w_pn_kc_mv) and duration_ms (the window)."""
     c = copy.deepcopy(cfg)
     c["mb"].update(compartments=[str(i) for i in range(n_out)], n_kc=part["n_kc"], n_pn=n_pn)
+    c["mb"]["claws_per_kc"] = part.get("claws_per_kc", c["mb"]["claws_per_kc"])  # Phase 10: sparser codes
     c["rate"]["kc_theta"] = part["kc_theta"]
     c["spiking"].update(part.get("spiking", {}))
     c["readout"].update(part.get("readout", {}))  # e.g. kc_active_hz: the KC rate that makes it eligible to learn

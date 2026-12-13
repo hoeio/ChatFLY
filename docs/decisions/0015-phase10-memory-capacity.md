@@ -1,0 +1,55 @@
+# 0015. Phase 10: memory capacity
+
+- Status: Proposed (measurements running; gates to be confirmed by the user before any gate run)
+- Date: 2026-12-13
+
+## Context
+
+- In 9b the chained-key memory held about 100 facts at 1.000. At about 300 facts some question forms fell below 0.97 on some seeds, and 128000 → 256000 memory KCs helped only a little (ADR 0014).
+- 9f showed that capacity also limits the spiking memory.
+- The user agreed to make capacity Phase 10 (2026-12-08). The 9f probe closed as a report (2026-12-13).
+- Literature on forgetting and sparse-coding capacity: `docs/04-research-notes.md` (2026-12-13, search summaries only).
+
+## Step 1: the baseline curve (2026-12-13)
+
+`configs/phase10_curve.yaml`, `results/20261213-221802_phase10_curve_s0`.
+
+- **Setup:** the 9b agent: grammar fly, chained-key memory with 128000 KCs, threshold 0.5; render speaks. Selection seeds 20–22. About a third of the turns tell a fact, so 300 / 1000 / 2000 turns are about 100 / 300 / 600 facts.
+- **Comparison:** `ideal` is the same memory with a perfect binder (a hash).
+- **Results** (mean / worst seed):
+
+| turns | all (fly) | known questions | unknown declined | all (ideal binder) | known (ideal) | declined (ideal) |
+|---|---|---|---|---|---|---|
+| 300 | 1.000 / 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+| 1000 | 0.995 / 0.994 | 0.987 / 0.982 | 0.991 / 0.986 | 0.998 | 0.994 | 1.000 |
+| 2000 | 0.941 / 0.931 | 0.921 / 0.905 | 0.762 / 0.713 | 0.949 | 0.929 | 0.725 |
+
+- **The binder is not the limit.** The perfect binder is no better at 2000 turns. The loss is in the recall fly.
+- **Kinds of error** (seed 20, 2000 turns):
+  - phrases cut short: END read too early, e.g. "tomo tawa linja li kama" for "... kama open";
+  - unknown things answered as known;
+  - a few known things declined.
+- **Explanation (to be tested in step 2):**
+  - The dopamine rule (ADR 0004) depresses the groups outside the label and lets the label's groups recover toward w0. So a KC keeps mostly its most recent association, like a palimpsest.
+  - How often a key's KCs are overwritten depends on the number of associations per KC, which is the associations times the coding level. It does not depend on the KC count. This would explain why 256000 KCs helped little in 9b.
+  - At 4 of 5 claws (10% of PNs active) the coding level is 0.046%, about 59 KCs per key at 128000 KCs.
+  - END is the most frequent label (once per phrase), so worn-out keys read END. This is the same failure as in 9f probe 2, where it came from a denser code.
+
+## Step 2: what limits the recall fly (running)
+
+`configs/phase10_sweep.yaml`, 2000 turns, seeds 20–22. Predictions, set before the run:
+
+- **256000 KCs:** the coding level is the same, so little gain.
+- **Fewer teaching repetitions** (`n_teach` 2 or 1 instead of 5): weaker overwrites, so older keys keep more of their weight. The confidence may fall.
+- **A sparser code:** 7 claws with at least 5 active (`kc_theta` 850), and 512000 KCs to keep about 90 KCs per key. That is a 2.6× lower coding level, so it should help. 7 claws is within the EM range, 5.2 ± 1.6 (Zheng 2022, research notes).
+
+## Options for the remaining steps (after step 2)
+
+1. **Sparser codes with more KCs:** the classic lever (Lin et al. 2014, research notes). Costs memory and run time.
+2. **Several memory flies**, keys split by a fixed rule. This is new glue (CLAUDE.md principle 2), so try a fly for the routing first (user's standing request).
+3. **Active forgetting:** a decay of old weights toward w0, after Shuai 2010 and Berry 2012 (not yet read in full). It does not raise capacity. It turns false answers into "mi sona ala", which matters most for unknown things.
+4. **A separate familiarity readout** for declining unknown keys (proposed in 9f). This is a design change and would need its own controls.
+
+## Gate
+
+To be proposed after step 2 and confirmed by the user before any test-seed run.

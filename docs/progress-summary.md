@@ -19,7 +19,7 @@ fly. Every number below is from held-out test seeds unless noted. The details ar
 | Phase 7 | the fly says its own Zumi replies, word by word ("GPT-2 level in Zumi") | 7a pass; **7b–7f gates not passed**. Closed by the user. Results below |
 | Phase 8 | a subset of Toki Pona (112 content words): eight flies hold a whole conversation | **pass** (8h-4), closed by the user. Hypotheses H1–H6 supported. Results below |
 | Phase 9 | a Toki Pona chatbot over real sentences (Tatoeba) | 9a, 9c passed; 9b, 9d: the fly scores 1.000 on test seeds but the memory/binder no-KC controls stay above 0.5 on all turns, so **gates not passed** (strict reading, user decision 2026-12-09) |
-| Phase 10 | memory capacity | **started** 2026-12-13: step 1, the baseline curve (300/1000/2000 turns, fly vs ideal binder, seeds 20–22), running |
+| Phase 10 | memory capacity (ADR 0015) | step 1 done: ~100 / 300 / 600 facts give 1.000 / 0.995 / 0.941; a perfect binder is no better (0.949), so the recall fly is the limit (unknown declined falls to 0.76). Step 2 (KC count, teaching repetitions, sparser code) running |
 
 ## Phase 9 status
 

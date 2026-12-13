@@ -59,13 +59,25 @@ Result (`results/20261213-223424_phase10_sweep_s0`; mean / worst seed; baseline 
 - **Fewer teaching repetitions hurt (prediction wrong).** Known questions fall to 0.57 (n_teach 2) and 0.14 (n_teach 1), while unknowns are still declined. One or two teachings leave the label's margin too small for the 0.5 threshold. Overwriting is not the only cost; the confidence is.
 - **Open:** is the gain the sparser code, or 512000 KCs alone? The 5-claw 512000 control is in step 3.
 
-## Step 3: control and the new limit (running)
+## Step 3: control and the new limit (2026-12-14)
 
-`configs/phase10_limit.yaml`, seeds 20–22:
-- 512000 KCs with 5 claws at 2000 turns. The prediction is no gain, as with 256000.
-- The 7-claw memory at 4000 turns (~1200 facts), to find its limit.
+`configs/phase10_limit.yaml`, `results/20261213-232409_phase10_limit_s0`, seeds 20–22. Predictions: the 512000-KC 5-claw control gains nothing; the 7-claw memory has a limit somewhere above 600 facts.
 
-## Options for the remaining steps (after step 2)
+| setting | turns (≈ facts) | all | known questions | unknown declined | s per job |
+|---|---|---|---|---|---|
+| 5 claws, 128000 KCs (step 1) | 2000 (600) | 0.941 / 0.931 | 0.921 | 0.762 | ~510 |
+| 5 claws, 512000 KCs (control) | 2000 (600) | 0.949 / 0.940 | 0.932 / 0.921 | 0.758 / 0.702 | ~3600 |
+| 7 claws, 512000 KCs (step 2) | 2000 (600) | 1.000 / 0.999 | 0.999 / 0.998 | 1.000 | ~2800 |
+| 7 claws, 512000 KCs | 4000 (1200) | 0.986 / 0.980 | 0.981 / 0.978 | 0.953 / 0.921 | ~6500 |
+
+- **Control (as predicted):** 4× the KCs at the 5-claw coding level gain almost nothing (0.941 → 0.949). The step-2 gain comes from the **sparser code**, not the KC count.
+- **New limit:** at ~1200 facts the 7-claw memory starts to lose.
+  - Known questions are 0.981. The worst forms are `prep` 0.928 and `pmod` 0.940 (worst seed).
+  - Unknown declined is 0.953 (worst 0.921).
+  - The failures are the same as before: phrases cut short by an early END ("ni li lili" for "ni li lili mute"), and some unknowns answered.
+  - So the sparser code moves the limit from between 300 and 600 facts to between 600 and 1200, at 4× the KCs and about 13× the run time.
+
+## Options for the remaining steps (after step 3)
 
 1. **Sparser codes with more KCs:** the classic lever (Lin et al. 2014, research notes). Costs memory and run time.
 2. **Several memory flies**, keys split by a fixed rule. This is new glue (CLAUDE.md principle 2), so try a fly for the routing first (user's standing request).
@@ -74,4 +86,4 @@ Result (`results/20261213-223424_phase10_sweep_s0`; mean / worst seed; baseline 
 
 ## Gate
 
-To be proposed after step 2 and confirmed by the user before any test-seed run.
+To be proposed after step 3 and confirmed by the user before any test-seed run.

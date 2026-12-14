@@ -1,4 +1,4 @@
-# ChatFLY: progress summary (updated 2026-12-09)
+# ChatFLY: progress summary (updated 2026-12-14)
 
 "The fly" is a digital fly: a computational model of the fly mushroom body (MB), not a living
 fly. Every number below is from held-out test seeds unless noted. The details are in
@@ -19,7 +19,7 @@ fly. Every number below is from held-out test seeds unless noted. The details ar
 | Phase 7 | the fly says its own Zumi replies, word by word ("GPT-2 level in Zumi") | 7a pass; **7b–7f gates not passed**. Closed by the user. Results below |
 | Phase 8 | a subset of Toki Pona (112 content words): eight flies hold a whole conversation | **pass** (8h-4), closed by the user. Hypotheses H1–H6 supported. Results below |
 | Phase 9 | a Toki Pona chatbot over real sentences (Tatoeba) | 9a, 9c passed; 9b, 9d: the fly scores 1.000 on test seeds but the memory/binder no-KC controls stay above 0.5 on all turns, so **gates not passed** (strict reading, user decision 2026-12-09) |
-| Phase 10 | memory capacity (ADR 0015) | step 1 done: ~100 / 300 / 600 facts give 1.000 / 0.995 / 0.941; a perfect binder is no better (0.949), so the recall fly is the limit (unknown declined falls to 0.76). Step 2: a sparser KC code (7 claws, ≥ 5 active, 512000 KCs) gives **1.000 / 0.999** at ~600 facts; more KCs alone or fewer teachings do not help. Step 3: the 512000-KC 5-claw control stays at 0.949, so the gain is the sparser code; at ~1200 facts the 7-claw memory gives 0.986 / 0.980 (unknown declined 0.953), the new limit. Gate proposal next |
+| Phase 10 | memory capacity: how many facts the chatbot's memory holds (ADR 0015) | **in progress**: a sparser KC code holds ~600 facts at 1.000 (the Phase 9 memory: 0.941). Gate run on test seeds approved 2026-12-14. Details below |
 
 ## Phase 9 status
 
@@ -34,6 +34,19 @@ Goal (ADR 0014, accepted by the user 2026-11-23): a Toki Pona chatbot made of fl
 | 9d | whole conversations, 300 turns, test seeds | **fly passed, controls not**: reply exact 1.000 on every seed (= ideal-hash ceiling); speaker/grammar no-KC ≤ 0.08; memory/binder no-KC max 0.66/0.75 on all turns (questions only: ≤ 0.55). ADR 0014 |
 | 9e | chatbot demo (terminal, web) | built (`configs/phase9e_demo.yaml`) |
 | 9f | spiking | probe 1 **negative**: chained keys drift in a Brian2 binder (the hash amplifies spike noise). Probe 2 (rate binder, spiking memory, 20 facts): best 0.667 vs rate 0.966. The spiking KC code is ~50× denser, so the frequent END label absorbs unknown keys. Capacity limits the spiking memory (ADR 0014). **Closed as a report** (2026-12-13; 9f had no gate); the capacity question moves to Phase 10 |
+
+## Phase 10 status
+
+Goal (agreed with the user 2026-12-08): find what limits the chained-key memory, and raise its capacity. Rate model, synthetic wiring, 2000-turn conversations ≈ 600 facts unless noted. Measurements on selection seeds 20–22 (mean / worst seed).
+
+| step | what | result |
+|---|---|---|
+| 1 | baseline curve, fly binder vs a perfect binder | ~100 / 300 / 600 facts: 1.000 / 0.995 / **0.941**; perfect binder 0.949. **The recall fly is the limit, not the binder.** Unknown things declined falls to 0.76: worn-out keys read the frequent END label |
+| 2 | what helps the recall fly | 256000 KCs: 0.945 (no gain); fewer teachings: 0.83 / 0.66 (worse; prediction wrong); **7 claws, ≥ 5 active, 512000 KCs: 1.000 / 0.999**, every unknown declined |
+| 3 | control and the new limit | 512000 KCs at the 5-claw coding level: 0.949, so the gain is the **sparser code**, not the KC count. 7-claw memory at ~1200 facts: 0.986 / 0.980 (unknown declined 0.953): the new limit |
+| gate | test seeds 50–59, ~600 facts, 7-claw 512000-KC memory | **approved 2026-12-14, next.** Every question form ≥ 0.97 and unknown declined ≥ 0.97 on every seed; memory and binder no-KC controls ≤ 0.5 **on questions only** (set before the run); the 5-claw 512000-KC memory reported as a coding-level control |
+
+Why the sparse code matters: the dopamine rule lets each KC keep mostly its latest association. Overwriting depends on how many associations each KC carries (associations × coding level), and the KC count does not change that. The cost: 4× the KCs and ~13× the run time.
 
 ## Phase 7 in one table (7f, test seeds 70–74)
 
@@ -77,7 +90,8 @@ What made it work:
    Phase 7 (0.55 vs 0.95).
 3. **A system of flies can hold a Zumi conversation in its own words.** Grammar, content and
    every reply word come from flies (Phase 7).
-4. **The same approach scales to a Toki Pona subset.** About five times Zumi's vocabulary,
+4. **Memory capacity is set by the KC coding level, not the KC count** (Phase 10, selection seeds, with a 512000-KC control at the old coding level).
+5. **The same approach scales to a Toki Pona subset.** About five times Zumi's vocabulary,
    noun phrases with a modifier, and objects. KC conjunctions keep phrases apart (8c: 0.990, no KC
    layer 0.500). A 2-of-20 MBON code fits the real fly's 35 MBON types (Phase 8).
 
@@ -117,13 +131,14 @@ In Phase 8:
 
 ## Try it
 
+- The Phase 9 chatbot (rate model; needs the Tatoeba export, `data/README.md`): `python -m chatfly.toki_bot configs/phase9e_demo.yaml` (terminal) or `python -m chatfly.web configs/phase9e_demo.yaml` (http://127.0.0.1:8000).
 - Published demo (rate model in the browser; the fly speaks Zumi 3): https://claude.ai/artifact/5aDVbagQmhxcNkvmW1fdKt
 - Guidebook: https://claude.ai/artifact/LxR9CQSG3n6uf4cUb8EduG (also `docs/zumi-guide.md`)
 - Local demos of Phases 6–8 (removed in Phase 9): check out commit `989abfb`, then e.g. `python -m chatfly.web configs/phase8h4_chat.yaml`.
 
 ## Open directions (not started)
 
-- **Phase 10 (agreed with the user 2026-12-08): memory capacity.** The chained-key memory is reliable to ~100 facts; at ~300 it is not (see `docs/02-roadmap.md`).
+- **Phase 10 (in progress, above).** After the gate: several memory flies, active forgetting (Rac/dopamine, literature in research notes), or a familiarity readout for unknowns, to go beyond ~1200 facts.
 
 - Calibrated speaker outputs, so that perplexity can compete without a sharp decoder.
 - Removing glue: learned routing (three failed tries in Phase 8), a reliable reply decision without thresholds.

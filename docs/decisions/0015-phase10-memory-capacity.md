@@ -1,6 +1,6 @@
 # 0015. Phase 10: memory capacity
 
-- Status: Proposed (measurements running; gates to be confirmed by the user before any gate run)
+- Status: Accepted (gate approved by the user 2026-12-14)
 - Date: 2026-12-13
 
 ## Context
@@ -84,6 +84,13 @@ Result (`results/20261213-223424_phase10_sweep_s0`; mean / worst seed; baseline 
 3. **Active forgetting:** a decay of old weights toward w0, after Shuai 2010 and Berry 2012 (not yet read in full). It does not raise capacity. It turns false answers into "mi sona ala", which matters most for unknown things.
 4. **A separate familiarity readout** for declining unknown keys (proposed in 9f). This is a design change and would need its own controls.
 
-## Gate
+## Gate (approved by the user 2026-12-14, set before the run)
 
-To be proposed after step 3 and confirmed by the user before any test-seed run.
+- **Run:** `configs/phase10_gate.yaml`, new test seeds 50–59, 2000-turn conversations (~600 facts).
+- **Memory:** 7 claws, at least 5 active (`kc_theta` 850), 512000 KCs; otherwise the 9b agent.
+- **Pass** when all of these hold:
+  - every question form ≥ 0.97 on every seed;
+  - unknown things declined ≥ 0.97 on every seed;
+  - the memory and binder no-KC controls ≤ 0.5 on **questions only** (known and unknown together), on every seed.
+- **Why questions only for the controls:** statements and social turns do not use the memory, which is why the strict all-turn reading failed in Phase 9. This is decided now, before the run.
+- **Also reported:** the controls on all turns, and the 5-claw 512000-KC memory as a coding-level control.

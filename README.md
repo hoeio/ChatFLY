@@ -1,43 +1,161 @@
 # ChatFLY
 
-A project to teach a very simple structured "language" to a **connectome-based spiking simulation** of the fly mushroom body built from FlyWire, and to build a chatbot that can converse with it in natural language.
+**Teaching a simulated fly brain to hold a conversation.**
 
-> "The fly" means a **digital fly (a computational model)** built from the connectome. This project does not claim communication with a living fly.
+ChatFLY models the fruit fly's **mushroom body** (its learning and memory centre) as a network of spiking or rate neurons. It teaches that network small languages, and step by step builds a chatbot whose grammar, memory and words come from these simulated circuits rather than from a language model.
 
-## Idea
+> **"The fly" is a digital fly**: a computational model built from fly anatomy (synthetic wiring matched to the real statistics, and the FlyWire connectome in Phase 3). This project does not claim communication with a living fly.
 
-1. The mushroom body's output is the approach/avoid valence signal of the MBONs. A conversation with the fly therefore takes the form of yes / no / uncertain answers to "does this sequence follow the learned rule?".
-2. Closing a **feedback loop** that returns the output as input turns the mushroom body into a finite-state machine that learns the transition (state, input) → next state by associative learning. The first task is parity.
-3. If needed, several flies are connected in series or loops to divide up more complex rules.
-4. An LLM translation layer turns natural language into token sequences and turns the fly's answers back into natural language.
+**Where it is now (2026-12-14):** a Toki Pona chatbot made of five cooperating model flies (plus a fixed binder layer) answers questions about real sentences from Tatoeba. In 300-turn conversations its replies are exactly right on every test seed (Phase 9). Phase 10 studies **how much the fly can remember**. A sparser Kenyon-cell code raised the memory from ~300 to ~600 facts without loss. The test-seed gate run is next.
+
+---
+
+## Contents
+
+- [The idea in three steps](#the-idea-in-three-steps)
+- [How the chatbot is built](#how-the-chatbot-is-built)
+- [Progress at a glance](#progress-at-a-glance)
+- [What the evidence supports, and what it does not](#what-the-evidence-supports-and-what-it-does-not)
+- [Try it](#try-it)
+- [Repository map](#repository-map)
+- [Documents](#documents)
+
+## The idea in three steps
+
+1. **One fly can only say "approach" or "avoid".**
+   - In the mushroom body, odors activate ~150 projection neurons (PNs).
+   - These fan out to ~2000 Kenyon cells (KCs), of which only a small fraction fire. This is a sparse code, kept sparse by the APL neuron's inhibition.
+   - The KCs drive a small set of output neurons (MBONs).
+   - Dopamine neurons (DANs) teach by weakening KC→MBON synapses. That is the whole learning rule.
+2. **A feedback loop turns it into a state machine.**
+   - The fly's output is fed back as a "state" token alongside the next input.
+   - The fly learns (state, input) → next state by the same dopamine rule.
+   - The first test was **parity**: is the number of A's even?
+3. **Many flies in series make a language system.**
+   - Each part of a conversation is its own fly: parsing the grammar, recognising the dialogue act, remembering facts, choosing the next word.
+   - The flies talk to each other through fixed, unlearned odor codes.
+   - Every designer-written rule ("glue") is named, and where possible replaced by a fly.
+
+The core assumption is that the sparse KC code represents **conjunctions** (this state *and* this input). That assumption is tested, not taken for granted: every major result has controls in which the KC layer is removed, the wiring is shuffled or the teacher is shuffled ([docs/03-validation.md](docs/03-validation.md)).
+
+## How the chatbot is built
+
+```mermaid
+flowchart LR
+    U([user types Toki Pona]) --> G[grammar fly<br/>parses word by word]
+    G --> A[act fly<br/>statement? question? greeting?]
+    A --> P[plan fly<br/>what kind of reply]
+    G --> B[binder<br/>fixed KC layer: phrase → key odor]
+    B --> M[(recall fly<br/>key → answer, word by word)]
+    P --> S[speaker fly<br/>says the reply word by word]
+    M --> S
+    S --> R([reply])
+```
+
+Every box is a mushroom-body model (PNs → KCs → MBONs, learning by dopamine). The binder is a KC layer that is never taught. It chains phrases into memory keys two at a time.
+
+The rest is listed as glue in [ADR 0014](docs/decisions/0014-phase9-toki-pona-chatbot.md):
+- reading slots from the grammar states;
+- the *mi/sina* swap;
+- which keys a fact is stored under;
+- the confidence threshold.
+
+## Progress at a glance
+
+| phase | question | result |
+|---|---|---|
+| 0 | Can we simulate a mushroom body in rate and spiking (Brian2) models with one interface? | done |
+| 1 | Does it learn, extinguish and reverse odor associations? | **pass** |
+| 2 | Can a feedback loop learn a state machine (parity)? | **pass** after a user-approved learning-rule fix. Spiking: 0 errors in ~16,000 loop steps |
+| 3 | Does it work on the real FlyWire wiring? | **near-pass**. No evidence that the real wiring helps more than random wiring |
+| 4 | Do bigger tasks need several flies? | **no**. The gain came from input-routed readouts (designer glue), not from more mushroom bodies |
+| 5 | A natural-language chat layer over the parity fly | **near-pass**. No silent parser errors |
+| 6 | Zumi, a 10-word language; the fly tracks its place on a ring | **pass**: 1,115/1,115 questions right, rate and spiking |
+| 6+ | Zumi 2: the fly learns facts during the conversation | **pass** up to 80 things (rate), 40 (spiking). Without the KC layer: fails at 40 |
+| 7 | The fly speaks its own replies, word by word | replies 98.8% exact (GRU baseline 76%), but the "GPT-2 level" gate was **not passed** |
+| 8 | A subset of Toki Pona (112 words), eight flies | **pass**: 300-turn conversations, 0.997 exact replies |
+| 9 | A Toki Pona chatbot over **real** sentences (Tatoeba) | the fly scores **1.000** on test seeds. Two no-KC controls stay above 0.5 on all turns, so the 9b/9d gates are **not passed** (strict reading). Spiking (9f): only 0.667, closed as a report |
+| 10 | How many facts can the memory hold? | **in progress**: see below |
+
+### Phase 10 so far (selection seeds; ADR 0015)
+
+| memory fly | ~100 facts | ~300 facts | ~600 facts | ~1200 facts |
+|---|---|---|---|---|
+| 128000 KCs, 5 claws (the Phase 9 memory) | 1.000 | 0.995 | 0.941 | |
+| same with a perfect binder | 1.000 | 0.998 | 0.949 | |
+| 512000 KCs, 5 claws (more KCs, same coding level) | | | 0.949 | |
+| **512000 KCs, 7 claws, ≥ 5 active (sparser code)** | | | **1.000** | 0.986 |
+
+- **What limits the memory:** the recall fly, not the binder.
+- **Why:** each KC keeps mostly its latest association. Adding KCs does not help, because the number of associations each KC carries stays the same. A sparser code does help.
+- **Next:** the gate run on new test seeds, approved by the user on 2026-12-14. The no-KC controls will be judged on questions only, set before the run.
+
+Full details, numbers and run IDs: [docs/progress-summary.md](docs/progress-summary.md).
+
+## What the evidence supports, and what it does not
+
+**Supported**
+- A mushroom-body loop learns small finite-state machines (parity, a three-place ring), in rate and spiking models, with controls at chance.
+- One-shot memory in KC→MBON synapses can be used in conversation, and the KC layer is needed for it (controls fail without it).
+- A system of flies can hold a Toki Pona conversation about real sentences, with every reply word chosen by a fly.
+- Memory capacity is set by the KC coding level, not the KC count (Phase 10).
+
+**Not supported (yet)**
+- **The real connectome is not shown to help:** FlyWire wiring works about as well as random wiring.
+- **The spiking chatbot does not work yet:** spike noise breaks chained keys, and dense spiking codes limit memory.
+- **Designer glue remains** (routing rules, thresholds, teaching schedules). It is listed in every ADR.
+- **No general language ability:** small grammars, and answers only from what the fly was told.
+
+## Try it
+
+```bash
+pip install -e ".[dev]"            # Python 3.13+; add ".[sim]" for the Brian2 spiking simulator
+pytest                              # tests
+python -m chatfly.run configs/<name>.yaml     # run an experiment; results in results/<run_id>/
+```
+
+**Talk to the Phase 9 chatbot** (rate model). It needs the Tatoeba export described in [data/README.md](data/README.md).
+
+```bash
+python -m chatfly.toki_bot configs/phase9e_demo.yaml    # terminal
+python -m chatfly.web configs/phase9e_demo.yaml         # browser: http://127.0.0.1:8000
+```
+
+**Earlier demos:**
+- [Zumi demo in the browser](https://claude.ai/artifact/5aDVbagQmhxcNkvmW1fdKt)
+- [Zumi guidebook](https://claude.ai/artifact/LxR9CQSG3n6uf4cUb8EduG)
+- The Phase 6–8 code is at commit `989abfb`.
+
+## Repository map
+
+| path | what |
+|---|---|
+| `src/chatfly/sim.py` | the mushroom-body simulators (rate and Brian2 spiking) and the dopamine learning rule |
+| `src/chatfly/connectome.py` | FlyWire wiring loader (Phase 3) |
+| `src/chatfly/fsm.py`, `parity.py`, `conditioning.py` | Phases 1–4: conditioning, loops, transition tables |
+| `src/chatfly/toki.py` | Phase 9 core: Toki Pona grammar, odors, `Fly`, `Binder`, `Recall` |
+| `src/chatfly/toki_bot.py` | the chatbot, the conversation corpus, the experiments of Phases 9–10 |
+| `src/chatfly/chat.py`, `web.py` | terminal and web chat front ends |
+| `configs/` | every experiment's settings (no magic numbers in code) |
+| `results/<run_id>/` | each run's config, seed, commit hash, log and metrics |
+| `docs/` | vision, architecture, roadmap, validation, research notes, ADRs |
 
 ## Documents
 
-| Document | Contents |
+| document | contents |
 |---|---|
-| [CLAUDE.md](CLAUDE.md) | Standing instructions for Claude Code sessions |
-| [docs/00-vision.md](docs/00-vision.md) | Goals, scope, honest framing |
-| [docs/01-architecture.md](docs/01-architecture.md) | Pipeline, token/loop specification, model composition |
-| [docs/02-roadmap.md](docs/02-roadmap.md) | Phased plan and acceptance criteria (gates) |
-| [docs/03-validation.md](docs/03-validation.md) | Controls, ablations, evaluation metrics |
-| [docs/04-research-notes.md](docs/04-research-notes.md) | Literature and parameters to verify, open questions |
-| [docs/progress-summary.md](docs/progress-summary.md) | What has been achieved so far, and what it does and does not show |
-| [docs/decisions/](docs/decisions/) | Architecture decision records (ADRs) |
+| [docs/progress-summary.md](docs/progress-summary.md) | **start here:** every phase's result and what it does and does not show |
+| [docs/00-vision.md](docs/00-vision.md) | goals, scope, honest framing |
+| [docs/01-architecture.md](docs/01-architecture.md) | pipeline, token and loop specification |
+| [docs/02-roadmap.md](docs/02-roadmap.md) | phases and their acceptance criteria (gates) |
+| [docs/03-validation.md](docs/03-validation.md) | controls, ablations, metrics |
+| [docs/04-research-notes.md](docs/04-research-notes.md) | literature and parameters, with sources |
+| [docs/decisions/](docs/decisions/) | architecture decision records (ADR 0001–0015) |
+| [docs/notes/](docs/notes/) | per-phase gate reports (Phases 0–8) |
+| [CLAUDE.md](CLAUDE.md) | the project's working rules (also used by Claude Code sessions) |
 
-## Status
+## Principles
 
-- Phase 0 (foundations): done. `docs/notes/phase0-runtime.md`
-- Phase 1 (conditioning, synthetic MB): Gate A pass. `docs/notes/phase1-gate-a.md`
-- Phase 2 (parity loop): Gate B failed with the first rule, then passed after a user-approved rule change (graded eligibility, ADR 0005). `docs/notes/phase2-gate-b.md`
-- Phase 3 (FlyWire connectome): Gate C v2 near-pass (spiking 9/10 seeds ≥ 0.99, rate 10/10) after the MBON selection fix and the DAN-cluster readout (ADR 0007); strict criterion not met. No evidence that the real PN→KC or APL structure contributes. Accepted by the user as a near-pass. `docs/notes/phase3-gate-c.md`
-- Phase 4 (capacity, multiple flies): one fly fails random transition tables with conflicting row/column majorities. Input-routed specialist flies solve them, but so does a single fly given the same router (a KC->MBON weight set per input). The gain is input-gated readout, not multiple mushroom bodies. Gate D answered NO (user decision). `docs/notes/phase4-gate-d.md`
-- Phase 5 (chat layer, ADR 0009): a fixed-schema parser over the parity fly. Out-of-scope input is refused, and the teacher-shuffle control answers at chance. After the negation refusal, the parser makes no silent errors (held-out v2: 0.80 correct, the rest refused). Spiking reaches answered accuracy ≥ 0.99 on 8/10 test seeds, and the weak seeds mostly answer "uncertain". Gate E near-pass, accepted by the user. Chat: `python -m chatfly.chat configs/phase5_chat.yaml [--sim spiking]`. Demo site: `python -m chatfly.web configs/phase5_chat.yaml [--sim spiking] [--port 8000]`, then open http://127.0.0.1:8000. `docs/notes/phase5-gate-e.md`
-
-- Phase 6 (Zumi, ADR 0010): a 10-word language for talking with the fly. The fly keeps track of where it is on a ring of three places, across turns, through its own feedback loop. A guidebook for people: [docs/zumi-guide.md](docs/zumi-guide.md). The first parameters failed on the test seeds. After a fix chosen on other seeds (`eta_dep` 0.3), it passed on new test seeds: every question correct in 200 conversations (1,115 questions) per model, rate and spiking, with the teacher-shuffle control at chance. Synthetic wiring. `docs/notes/phase6-zumi.md`
-- Zumi 2 (ADR 0011): talk about anything. Any other word is a thing; tell the fly what it is like (four pairs: good/bad, big/small, hot/cold, fast/slow) and it learns during the conversation by dopamine-gated plasticity, then answers from its synapses. Passes on test seeds up to 80 things (rate) and 40 things (spiking; 80 fails narrowly, 5.8% of never-taught questions answered against a 5% limit). Without the KC layer the same rule fails at 40 things. `docs/notes/phase6-zumi.md`
-- Phase 7 (ADR 0012, closed): a fly that says its Zumi replies word by word, sampling each word from its MBON rates. The content comes from the ring, memory and comparator flies. On test seeds, replies are grammatical and appropriate 99.9% of the time and exactly right 98.8% of the time (n-gram, RNN and GRU baselines: about 76%, since they forget across turns). Without the KC layer, memory under load falls from 0.95 to 0.55. The final "GPT-2 level in Zumi" gate was not passed: perplexity is worse than a GRU's (1.46 vs 1.27), and memory under load is below 0.95 on 2 of 5 seeds. Much of the structure is designer routing. `docs/notes/phase7-speaking.md`
-- Phase 8 (ADR 0013, closed 2026-11-15): **final result (8h-4):** eight flies (class, grammar, role, two routed memories, speaker, pointer) hold a 300-turn Toki Pona conversation, with replies exactly right 0.997 of the time (min 0.986) on new test seeds. Synthetic wiring, rate model. The cue pointer is a fly that needs its KC layer; word classes and roles are flies that do not; predicate routing, the confidence thresholds and the reply plan stay glue. History: hypotheses for teaching the fly a subset of Toki Pona (112 content words). 8a, output capacity: with a sparse KC code (16,000 KCs, all 5 claws) a 2-of-20 MBON code says the words as well as 115 one-word groups do, with step accuracy ≥ 0.994 on every test seed; without the KC layer, 0.29. On 1 of 5 seeds the end-of-sentence decision is outvoted. 8a-2 (340 PNs, the FlyWire count) does not help: on seeds 10–19 about half the networks lose one end-of-sentence context whatever the PN count, which points to a majority conflict, not input crowding. **8a-3 passes the gate:** teaching each rare context as often as the majority that shares its state token gives sentence exact ≥ 0.98 and steps ≥ 0.997 on every test seed (controls ≤ 0.002), at 16,000 KCs. **8b passes:** one fly without routing tracks the subset's grammar (14 states over word classes, up to two modifiers per phrase) with step and utterance accuracy 1.000 on every test seed at 2,000 KCs; without the KC layer, 0.36. Deduplicated corpus teaching beats frequency-weighted teaching (H5). 8b-2: replacing the tokenizer's word classes by a fly fails so far (class fly in series: utterance 0.88; grammar fly on the words themselves: 0.62). 8b-3: with a single-word threshold and balanced teaching the class fly classes every word (pipeline 0.999), but without its KC layer it does nearly as well (0.968), so the gate is not passed. The user kept the class fly (KC layer not needed). **8c passes:** the memory fly keeps facts about phrases with one modifier apart (0.990; no KC layer 0.500); two modifiers degrade to 0.823, as predicted (H3). **8d:** a Toki Pona question-answering exchange carried by four flies replies exactly 0.995 (memory without KC layer 0.455, speaker without KC layer 0.000); the class fly's KC layer is again not needed. Replacing the memory's predicate routing with a three-word KC conjunction fails (0.815), so that routing stays as glue. **8e** (a whole conversation: objects, "what" questions, changes of mind) replies 0.923 on test seeds; gate not passed (one seed's grammar fly misses one transition, one seed's memory under load). Unrouted object memory: 0.926. 8e-3 (settings re-chosen on selection seeds, new test seeds): 0.956, one seed at 0.802 (one speaker context outvoted). **8f passes the gate** (0.997 on new test seeds): the teacher re-teaches the contexts a fly gets wrong. Those seeds had no failing context, though (without rehearsal also 0.997). On the old failing seeds, rehearsal repairs all three (0.730 → 0.967, 0.935 → 0.992, 0.802 → 1.000). **8f-2 passes** on 20 fresh seeds (min 0.986; controls 0.495 and 0.000): the one seed that fails without rehearsal (0.852) reaches 1.000 with it. 8g, letting the speaker decide the reply from the memories' outputs (no thresholds), is not passed: 0.877, with yes/no 0.972 but "what" questions 0.717 (the object memory's odor is too weak for the speaker's KCs). **8g-2 passes** for yes/no questions: the speaker itself chooses the answer, `ala` or "mi sona ala" from the memory's odor (0.992, min 0.980; yes/no without the odor 0.368, without the memory's KC layer 0.235). Object questions keep the glue. 8h, role assignment and the cue pointer as flies: not passed (one seed at 0.837 from an 8g-2 rehearsal flaw). The pointer fly needs its KC layer (0.157 without it); the role fly does not. 8h-2 fixes that flaw but is not passed either (0.987; one seed at 0.909, where the speaker misreads a weak yes/no odor under load). More practice and more speaker KCs do not remove such weak seeds (8h-3), so the yes/no decision goes back to the threshold. **8h-4 passes:** 8f-2's pipeline with the role and pointer flies replies 0.997 (min 0.986) on new test seeds; without the pointer fly's KC layer, 0.167. `docs/notes/phase8-toki-pona.md`
-- Phase 9 (ADR 0014, in progress): **a Toki Pona chatbot over real sentences** (Tatoeba). Chained two-at-a-time binding replaces Phase 8's predicate routing; feasibility probes reach 0.992 end to end on selection seeds. Status: [docs/progress-summary.md](docs/progress-summary.md#phase-9-status).
-- The Phase 6–8 code (Zumi, the speaking fly, the Phase 8 pipeline and their demos) was removed in Phase 9 (ADR 0014); run it from commit `989abfb`.
-
-Run an experiment: `python -m chatfly.run configs/<name>.yaml` (results in `results/<run_id>/`).
+- Structure must be shown to do the work: every result has controls.
+- Negative results are reported, not hidden. Gates are set before test-seed runs.
+- External data is never committed. See [data/README.md](data/README.md) for downloads and licenses.

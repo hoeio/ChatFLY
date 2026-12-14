@@ -1,0 +1,23 @@
+# Phase 10 gate (ADR 0015), approved by the user 2026-12-14, set before the run. Test seeds 50-59,
+# 2000-turn conversations (~600 facts), the 9b agent with the sparse 7-claw memory (512000 KCs,
+# >= 5 of 7 claws active), chosen on selection seeds 20-22 (results 20261213-223424, 20261213-232409).
+# Pass: every question form >= 0.97 and unknown declined >= 0.97 on every seed; memory and binder
+# no-KC controls <= 0.5 on questions only (known + unknown), every seed. Reported: controls on all
+# turns; c5_m512 (the old 5-claw coding level at 512000 KCs) as the coding-level control.
+experiment: chat9
+base: configs/phase9_base.yaml
+seed: 0
+seeds: [50, 51, 52, 53, 54, 55, 56, 57, 58, 59]
+workers: 7
+parts:
+  corpus: configs/phase9a_corpus.yaml
+  grammar: configs/phase9b_select.yaml
+  memory9: configs/phase9d_select.yaml
+t2000: &t2000 {n_pool: 2400, n_turns: 2000}
+c7: &c7 {n_kc: 512000, claws_per_kc: 7, kc_theta: 850}
+settings:
+  fly: {corpus: *t2000, memory9: {memory: *c7}}
+  memory_no_kc: {control: memory_no_kc, corpus: *t2000, memory9: {memory: *c7}}
+  binder_no_kc: {control: binder_no_kc, corpus: *t2000, memory9: {memory: *c7}}
+  c5_m512: {corpus: *t2000, memory9: {memory: {n_kc: 512000}}}
+run: [fly, binder_no_kc, c5_m512, memory_no_kc]

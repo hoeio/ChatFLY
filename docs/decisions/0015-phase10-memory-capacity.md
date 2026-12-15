@@ -198,3 +198,9 @@ All three are screened on the Phase 9 memory (5 claws) at 2000 turns (~600 facts
 
 - **As predicted:** the load per KC scales with facts per fly. 4 × 128000 at 1200 facts looks like 2 × 64000 at 600 (0.984 vs 0.990), and 8-way splits are near 1.000.
 - **The split memory beats the sparse single memory** at the same 512000 KCs (0.998 vs 0.986), in a fifth of the time.
+
+**Router fly at ~1200 facts** (`configs/phase10_router1200.yaml`, `results/20261215-103123_phase10_router1200_s0`):
+- **Setup:** the sparse 7-claw 512000-KC router over 8 × 128000 memory flies.
+- **Result:** **0.998 / 0.997**, known 0.996, unknown declined 1.000. Every form is ≥ 0.97 on every seed. Rule routing gives 0.999.
+- **Cost:** ~63 min per job.
+- **So the router fly holds ~1200 facts' routes.** It can replace the splitting rule; the rule still acts as its teacher.

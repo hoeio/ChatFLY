@@ -291,7 +291,7 @@ class Recall:
         # f["router"]: a router fly replaces the rule at ask time; it is taught, at tell time, the fly
         # the rule chose for each key (labels = fly indices); an untaught key is declined
         r = f.get("router")
-        self.router = Fly(cfg, seed, 299, list(range(n)), {**f, **r, "code": (1, n)}, control) if r else None
+        self.router = Fly(cfg, seed, 299, list(range(n)), {**f, **r, "code": (1, n)}, r.get("control", control)) if r else None
         # f["familiarity"]: a familiarity fly (after MBON-a'3, Hattori 2017): telling depresses its
         # "novel" group at the root key's KCs; a root key it does not find familiar is declined
         fam = f.get("familiarity")

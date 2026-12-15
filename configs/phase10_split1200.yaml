@@ -1,0 +1,19 @@
+# Phase 10 option 1 at ~1200 facts (4000 turns), ADR 0015: how far do rule-split memory flies go?
+# The sparse 7-claw 512000-KC memory gives 0.986 here (step 3). Same 512000 KCs split 4 or 8 ways;
+# and 8 x 128000. Prediction (load per KC ~ facts / flies): 4 x 128000 at 1200 facts ~ 2 x 128000 at
+# 600 (0.984 by option 1's 2 x 64000 analogy); 8-way ~ 0.995-1.000. Selection seeds 20-22.
+experiment: chat9
+base: configs/phase9_base.yaml
+seed: 0
+seeds: [20, 21, 22]
+workers: 9
+parts:
+  corpus: configs/phase9a_corpus.yaml
+  grammar: configs/phase9b_select.yaml
+  memory9: configs/phase9d_select.yaml
+t4000: &t4000 {n_pool: 4800, n_turns: 4000}
+settings:
+  r4_m128: {corpus: *t4000, memory9: {memory: {n_kc: 128000, n_flies: 4}}}
+  r8_m64: {corpus: *t4000, memory9: {memory: {n_kc: 64000, n_flies: 8}}}
+  r8_m128: {corpus: *t4000, memory9: {memory: {n_kc: 128000, n_flies: 8}}}
+run: [r8_m128, r4_m128, r8_m64]

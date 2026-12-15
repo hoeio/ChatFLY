@@ -15,4 +15,7 @@ parts:
 t2000: &t2000 {n_pool: 2400, n_turns: 2000}
 settings:
   rf_m32_r128: {corpus: *t2000, memory9: {memory: {n_kc: 32000, n_flies: 4, router: {n_kc: 128000}}}}
-run: [rf_m32_r128]
+  rf_m32_r512c7: {corpus: *t2000, memory9: {memory: {n_kc: 32000, n_flies: 4, router: {n_kc: 512000, claws_per_kc: 7, kc_theta: 850}}}}
+# run 1 (20261215-091945): rf_m32_r128 0.957 (known 0.893): the router fly overloads like the memory
+# run 2: a sparse 7-claw router
+run: [rf_m32_r512c7]

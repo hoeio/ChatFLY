@@ -144,7 +144,10 @@ All three are screened on the Phase 9 memory (5 claws) at 2000 turns (~600 facts
 - **Setup:** at tell time the rule picks the memory fly, and a router fly is taught that choice (one MBON group per memory fly). At ask time only the router fly picks.
 - **Run 1** (`results/20261215-091945_phase10_router_s0`), 128000-KC router with 4 × 32000 memory flies: **0.957 / 0.952**. Known questions fall to 0.893; unknown declined is 1.000.
   - The router has to learn every key too, so it overloads like the single memory did. Old keys get no confident route and are declined.
-- Run 2 (a sparse 7-claw router) is running.
+- **Run 2** (`results/20261215-093811_phase10_router_s0`), a sparse 7-claw 512000-KC router: **0.995 / 0.993**, known 0.986, unknown declined 1.000. This equals rule routing.
+  - The rule still teaches the router.
+  - The router costs as much as the sparse memory it was meant to spare (~35 min per job).
+- **Run 3:** the router's no-KC control (running). The rule is a linear function of the PNs, so a router without its KC layer may learn it too.
 
 ### Option 2: active forgetting (2026-12-15)
 
@@ -162,3 +165,21 @@ All three are screened on the Phase 9 memory (5 claws) at 2000 turns (~600 facts
 - **As predicted:** forgetting turns wrong answers about unknown things into "mi sona ala", and loses old facts.
 - **It does not raise capacity:** the all-turn score is no better at any rate.
 - It would suit a bot that is meant to remember only recent facts. The corpus asks about every fact told, so it is not a path to the gate metric.
+
+### Option 3: a familiarity fly (2026-12-15)
+
+`configs/phase10_familiarity.yaml`, `results/20261215-093811_phase10_familiarity_s0`.
+- **Basis:** MBON-α'3, Hattori 2017 (research notes).
+- **Setup:** telling a phrase depresses the familiarity fly's "novel" group at the root key's KCs. Asking, a root key it does not find familiar is declined before the memory is read.
+- **Memory:** the Phase 9 memory (1 × 128000 KCs, 5 claws).
+
+| familiarity fly | all | known | unknown declined |
+|---|---|---|---|
+| none (Phase 9) | 0.941 | 0.921 | 0.762 |
+| 5 claws, 128000 KCs, threshold 0.5 | 0.952 / 0.944 | 0.921 | 0.881 / 0.854 |
+| 7 claws, 512000 KCs, threshold 0.5 | 0.969 / 0.959 | 0.921 | 0.998 / 0.994 |
+| **7 claws, 512000 KCs, threshold 0.7** | **0.970 / 0.961** | 0.921 | **1.000 / 1.000** |
+
+- **As predicted:** known questions do not change, and a sparse familiarity fly declines every unknown.
+- **Partly against the prediction:** the 5-claw fly still separates a little (0.881), where I expected none.
+- **What it fixes and what it does not:** it fixes the unknown-answered errors, not the cut-short phrases. Combined with a memory that holds its phrases (option 1 or the sparse code), it covers the second failure mode.

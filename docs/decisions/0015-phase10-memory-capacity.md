@@ -147,7 +147,9 @@ All three are screened on the Phase 9 memory (5 claws) at 2000 turns (~600 facts
 - **Run 2** (`results/20261215-093811_phase10_router_s0`), a sparse 7-claw 512000-KC router: **0.995 / 0.993**, known 0.986, unknown declined 1.000. This equals rule routing.
   - The rule still teaches the router.
   - The router costs as much as the sparse memory it was meant to spare (~35 min per job).
-- **Run 3:** the router's no-KC control (running). The rule is a linear function of the PNs, so a router without its KC layer may learn it too.
+- **Run 3** (`results/20261215-101539_phase10_router_s0`), the router's no-KC control: **0.602**, with known questions at 0.041 (unknowns are declined, 0.998).
+  - I expected the opposite, since the rule is a linear function of the PNs. But without its KC layer the router cannot hold the key → fly map under the dopamine rule.
+  - **So the router fly needs its KC layer, and it is a fly replacement of the routing glue that passes its control** (at ~600 facts, selection seeds).
 
 ### Option 2: active forgetting (2026-12-15)
 
@@ -183,3 +185,16 @@ All three are screened on the Phase 9 memory (5 claws) at 2000 turns (~600 facts
 - **As predicted:** known questions do not change, and a sparse familiarity fly declines every unknown.
 - **Partly against the prediction:** the 5-claw fly still separates a little (0.881), where I expected none.
 - **What it fixes and what it does not:** it fixes the unknown-answered errors, not the cut-short phrases. Combined with a memory that holds its phrases (option 1 or the sparse code), it covers the second failure mode.
+
+### Option 1 at ~1200 facts (2026-12-15)
+
+`configs/phase10_split1200.yaml`, `results/20261215-101539_phase10_split1200_s0`, 4000 turns, rule routing, 5 claws. The single sparse 7-claw 512000-KC memory gives 0.986 here (step 3).
+
+| memory | total KCs | all | known | unknown declined | forms below 0.97 (worst seed) | s per job |
+|---|---|---|---|---|---|---|
+| 4 × 128000 | 512000 | 0.990 / 0.987 | 0.987 | 0.978 / 0.972 | prep, subj, yn_unknown, … | ~900 |
+| 8 × 64000 | 512000 | 0.998 / 0.996 | 0.996 | 0.999 | pmod 0.967 | ~520 |
+| **8 × 128000** | 1024000 | **0.999 / 0.997** | **0.998** | **1.000** | none | ~900 |
+
+- **As predicted:** the load per KC scales with facts per fly. 4 × 128000 at 1200 facts looks like 2 × 64000 at 600 (0.984 vs 0.990), and 8-way splits are near 1.000.
+- **The split memory beats the sparse single memory** at the same 512000 KCs (0.998 vs 0.986), in a fifth of the time.

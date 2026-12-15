@@ -1,0 +1,15 @@
+# Phase 10 option 1b at ~1200 facts (ADR 0015): the sparse 7-claw router fly (needs its KC layer,
+# router run 3) over 8 x 128000 memory flies (rule routing 0.999 at 4000 turns). Does the router
+# hold ~1200 facts' keys? Selection seeds 20-22.
+experiment: chat9
+base: configs/phase9_base.yaml
+seed: 0
+seeds: [20, 21, 22]
+workers: 3
+parts:
+  corpus: configs/phase9a_corpus.yaml
+  grammar: configs/phase9b_select.yaml
+  memory9: configs/phase9d_select.yaml
+settings:
+  rf_r8_m128: {corpus: {n_pool: 4800, n_turns: 4000}, memory9: {memory: {n_kc: 128000, n_flies: 8, router: {n_kc: 512000, claws_per_kc: 7, kc_theta: 850}}}}
+run: [rf_r8_m128]

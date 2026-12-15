@@ -288,6 +288,10 @@ class Recall:
         self.block = np.arange(self.od.n_pn) * n // self.od.n_pn
         self.tie = np.random.default_rng([seed, 9, 199]).random(n) * 1e-3
         self.forget, self.w0 = f.get("forget", 0.0), cfg["plasticity"]["w0"]
+        # f["router"]: a router fly replaces the rule at ask time; it is taught, at tell time, the fly
+        # the rule chose for each key (labels = fly indices); an untaught key is declined
+        r = f.get("router")
+        self.router = Fly(cfg, seed, 299, list(range(n)), {**f, **r, "code": (1, n)}, control) if r else None
 
     def route(self, key):
         if len(self.flies) == 1:
@@ -297,16 +301,25 @@ class Recall:
 
     def tell(self, key, phrase, times):
         for w in list(phrase) + [END]:
-            self.route(key).teach(key, w, times)
+            fl = self.route(key)
+            fl.teach(key, w, times)
+            if self.router:
+                self.router.teach(key, self.flies.index(fl), times)
             key = self.b(key, self.od("ans", w))
-        for fl in self.flies if self.forget else ():
+        for fl in (self.flies + [self.router] * bool(self.router)) if self.forget else ():
             fl.sim.w += self.forget * (self.w0 - fl.sim.w)
 
     def ask(self, key, thr, max_len=24):
         """The phrase, or None if any step is below the threshold (unknown)."""
         out = []
         while len(out) < max_len:
-            w, c = self.route(key).read(key)
+            if self.router:
+                i, c = self.router.read(key)
+                if i is None or c < thr:
+                    return None
+                w, c = self.flies[i].read(key)
+            else:
+                w, c = self.route(key).read(key)
             if w is None or c < thr:
                 return None
             if w == END:

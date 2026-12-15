@@ -1,0 +1,18 @@
+# Phase 10 option 1b (ADR 0015): replace the PN-block routing rule (glue) with a router fly. At tell
+# time the rule picks the memory fly and the router fly is taught that choice (labels = fly
+# indices, one MBON group each); at ask time only the router fly picks. The rule still teaches it,
+# like the teacher in Phase 8's role and class flies. Screen against r4_m32 (rule routing, 4 x 32000
+# KCs: 0.995) at 2000 turns; router_no_kc is the control. Selection seeds 20-22.
+experiment: chat9
+base: configs/phase9_base.yaml
+seed: 0
+seeds: [20, 21, 22]
+workers: 3
+parts:
+  corpus: configs/phase9a_corpus.yaml
+  grammar: configs/phase9b_select.yaml
+  memory9: configs/phase9d_select.yaml
+t2000: &t2000 {n_pool: 2400, n_turns: 2000}
+settings:
+  rf_m32_r128: {corpus: *t2000, memory9: {memory: {n_kc: 32000, n_flies: 4, router: {n_kc: 128000}}}}
+run: [rf_m32_r128]

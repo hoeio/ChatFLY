@@ -1,0 +1,21 @@
+# Phase 10 option 1 (ADR 0015): several memory flies, keys split by a fixed rule (glue: the PN block
+# with the most active PNs picks the fly). Screen on the Phase 9 memory (5 claws) at 2000 turns
+# (~600 facts), where one 128000-KC fly gives 0.941 and one 512000-KC fly 0.949 (step 3).
+# Prediction (load argument, step 2): splitting cuts associations per KC by the number of flies, so
+# 4 x 128000 should reach the sparse 7-claw memory's 1.000; 4 x 32000 (the same 128000 KCs in
+# total) helps too, but fewer KCs per key (~15) may cost confidence. Selection seeds 20-22.
+experiment: chat9
+base: configs/phase9_base.yaml
+seed: 0
+seeds: [20, 21, 22]
+workers: 7
+parts:
+  corpus: configs/phase9a_corpus.yaml
+  grammar: configs/phase9b_select.yaml
+  memory9: configs/phase9d_select.yaml
+t2000: &t2000 {n_pool: 2400, n_turns: 2000}
+settings:
+  r2_m64: {corpus: *t2000, memory9: {memory: {n_kc: 64000, n_flies: 2}}}
+  r4_m32: {corpus: *t2000, memory9: {memory: {n_kc: 32000, n_flies: 4}}}
+  r4_m128: {corpus: *t2000, memory9: {memory: {n_kc: 128000, n_flies: 4}}}
+run: [r4_m128, r2_m64, r4_m32]

@@ -273,22 +273,35 @@ def slots(words):
 
 class Recall:
     """Memory of phrases by chained keys: key -> first word, bind(key, word) -> next word, ... END.
-    One Fly over the content words + END; one Binder for keys and chains."""
+    Fly over the content words + END; one Binder for keys and chains.
+    Phase 10: f["n_flies"] > 1 splits the keys over that many flies by a fixed rule (glue, ADR 0015):
+    the PNs are cut into n_flies blocks, and a key goes to the fly whose block has the most active
+    PNs (a fixed per-fly jitter breaks ties)."""
 
     def __init__(self, cfg, seed, binder, f, words, control=None):
         self.b, self.od = binder, binder.od
-        self.fly = Fly(cfg, seed, 2, list(words) + [END], f, control)
+        n = f.get("n_flies", 1)
+        self.flies = [Fly(cfg, seed, 2 if i == 0 else 200 + i, list(words) + [END], f, control) for i in range(n)]
+        self.fly = self.flies[0]
+        self.block = np.arange(self.od.n_pn) * n // self.od.n_pn
+        self.tie = np.random.default_rng([seed, 9, 199]).random(n) * 1e-3
+
+    def route(self, key):
+        if len(self.flies) == 1:
+            return self.fly
+        on = np.bincount(self.block, key > self.od.off, minlength=len(self.flies))
+        return self.flies[int(np.argmax(on + self.tie))]
 
     def tell(self, key, phrase, times):
         for w in list(phrase) + [END]:
-            self.fly.teach(key, w, times)
+            self.route(key).teach(key, w, times)
             key = self.b(key, self.od("ans", w))
 
     def ask(self, key, thr, max_len=24):
         """The phrase, or None if any step is below the threshold (unknown)."""
         out = []
         while len(out) < max_len:
-            w, c = self.fly.read(key)
+            w, c = self.route(key).read(key)
             if w is None or c < thr:
                 return None
             if w == END:

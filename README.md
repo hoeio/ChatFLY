@@ -6,7 +6,7 @@ ChatFLY models the fruit fly's **mushroom body** (its learning and memory centre
 
 > **"The fly" is a digital fly**: a computational model built from fly anatomy (synthetic wiring matched to the real statistics, and the FlyWire connectome in Phase 3). This project does not claim communication with a living fly.
 
-**Where it is now (2026-12-15):** a Toki Pona chatbot made of five cooperating model flies (plus a fixed binder layer) answers questions about real sentences from Tatoeba. In 300-turn conversations its replies are exactly right on every test seed (Phase 9). Phase 10 studies **how much the fly can remember**. A sparser Kenyon-cell code raised the memory from ~300 to ~600 facts without loss and passed the gate on new test seeds (1.000, with the KC-layer controls failing as they should). Splitting the memory over 8 flies, routed by a router fly, now holds ~1200 facts at 0.998 on selection seeds. Its test-seed gate is proposed.
+**Where it is now (2026-12-16):** a Toki Pona chatbot made of five cooperating model flies (plus a fixed binder layer) answers questions about real sentences from Tatoeba. In 300-turn conversations its replies are exactly right on every test seed (Phase 9). Phase 10 studies **how much the fly can remember**. A sparser Kenyon-cell code raised the memory from ~300 to ~600 facts without loss and passed the gate on new test seeds (1.000, with the KC-layer controls failing as they should). Splitting the memory over 8 flies, routed by a router fly, holds ~1200 facts at 0.999 on new test seeds, but that gate was **not passed**: one question form scored 0.966 (57/59) on one seed, against a 0.97 mark.
 
 ---
 
@@ -75,7 +75,7 @@ The rest is listed as glue in [ADR 0014](docs/decisions/0014-phase9-toki-pona-ch
 | 7 | The fly speaks its own replies, word by word | replies 98.8% exact (GRU baseline 76%), but the "GPT-2 level" gate was **not passed** |
 | 8 | A subset of Toki Pona (112 words), eight flies | **pass**: 300-turn conversations, 0.997 exact replies |
 | 9 | A Toki Pona chatbot over **real** sentences (Tatoeba) | the fly scores **1.000** on test seeds. Two no-KC controls stay above 0.5 on all turns, so the 9b/9d gates are **not passed** (strict reading). Spiking (9f): only 0.667, closed as a report |
-| 10 | How many facts can the memory hold? | **gate passed** at ~600 facts with a sparser KC code (1.000 on test seeds); ~1200 facts reached with 8 memory flies + a router fly (0.998, selection seeds; gate proposed). See below |
+| 10 | How many facts can the memory hold? | **gate passed** at ~600 facts with a sparser KC code (1.000 on test seeds); ~1200 facts: 8 memory flies + a router fly score 0.999 on test seeds, but the gate is **not passed** (one form 0.966 on one seed). See below |
 
 ### Phase 10 (ADR 0015)
 
@@ -104,7 +104,10 @@ Selection seeds 20–22:
   - **A router fly** learns that choice and replaces the rule at question time (0.998). It needs its own KC layer: without it, 0.60.
   - **Active forgetting** only trades old facts for declined unknowns. It is no capacity gain.
   - **A familiarity fly** (after the novelty compartment α'3) declines every unknown thing (0.762 → 1.000).
-- **Next:** the gate at ~1200 facts on test seeds 60–69 (proposed).
+- **Gate at ~1200 facts (test seeds 60–69): not passed, by two questions.**
+  - Overall 0.999 (worst seed 0.996), and every unknown is declined.
+  - The no-KC controls answer questions at most 0.44.
+  - But predicate-modifier questions score 0.966 (57/59) on one seed, below the 0.97 mark.
 
 Full details, numbers and run IDs: [docs/progress-summary.md](docs/progress-summary.md).
 

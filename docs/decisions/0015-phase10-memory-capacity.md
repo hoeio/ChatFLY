@@ -214,3 +214,26 @@ All three are screened on the Phase 9 memory (5 claws) at 2000 turns (~600 facts
   - unknown declined ≥ 0.97 on every seed;
   - the memory, binder and router no-KC controls ≤ 0.5 on questions only (known + unknown), on every seed.
 - **Also reported:** the controls on all turns; rule routing without the router fly; the single sparse 7-claw 512000-KC memory.
+
+## Gate 2 result (2026-12-15): **not passed** (one form on one seed: 0.966)
+
+`results/20261215-182611_phase10_gate1200_s0`, test seeds 60–69, ~1200 facts. Mean / worst seed:
+
+| setting | all turns | known questions (min) | unknown declined (min) | questions only (gate metric for controls) | lowest form on any seed | s per job |
+|---|---|---|---|---|---|---|
+| **fly (8 × 128000 memory flies + router fly)** | **0.999 / 0.996** | 0.992 | 1.000 | 0.993–0.999 | **pmod 0.966 (seed 66, 57/59)** | ~4300 |
+| rule routing (no router fly) | 0.999 / 0.995 | 0.993 | 0.993 | 0.993–1.000 | pmod 0.966 (seed 66) | ~980 |
+| single sparse 7-claw 512000 memory | 0.983 / 0.963 | 0.954 | 0.881 | 0.945–0.983 | 0.895 | ~4600 |
+| memory_no_kc | 0.582 / 0.568 | | | **max 0.253** | | |
+| binder_no_kc | 0.682 / 0.665 | | | **max 0.442** | | |
+| router_no_kc | 0.577 / 0.564 | 0.036 | | **max 0.227** | | |
+
+- **Verdict:** every criterion is met except one.
+  - On seed 66 the predicate-modifier questions (`pmod`, e.g. "sina pilin seme?") score 0.966: 57 of 59 right, against the 0.97 mark.
+  - Every other form on every seed is ≥ 0.97. Unknown declined is 1.000 on every seed.
+  - **So the gate is not passed.** The margin is two questions.
+- **The router fly is not the cause:** rule routing misses the same form on the same seed (0.966).
+- **The pmod margin was already thin in gate 1:** 0.971 on one seed at ~600 facts.
+- **Controls:** all three no-KC controls are ≤ 0.5 on questions (0.25, 0.44, 0.23). The router fly needs its KC layer: without it, known questions are 0.036.
+- **Against the single sparse memory:** the split memory with the router fly scores 0.999 vs 0.983, and unknown declined 1.000 vs 0.881, at the same run time.
+- **Next:** for the user to decide (CLAUDE.md: report a gate failure, do not change the goal quietly).

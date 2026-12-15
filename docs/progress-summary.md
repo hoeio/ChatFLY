@@ -1,4 +1,4 @@
-# ChatFLY: progress summary (updated 2026-12-15, afternoon)
+# ChatFLY: progress summary (updated 2026-12-16)
 
 "The fly" is a digital fly: a computational model of the fly mushroom body (MB), not a living
 fly. Every number below is from held-out test seeds unless noted. The details are in
@@ -19,7 +19,7 @@ fly. Every number below is from held-out test seeds unless noted. The details ar
 | Phase 7 | the fly says its own Zumi replies, word by word ("GPT-2 level in Zumi") | 7a pass; **7b–7f gates not passed**. Closed by the user. Results below |
 | Phase 8 | a subset of Toki Pona (112 content words): eight flies hold a whole conversation | **pass** (8h-4), closed by the user. Hypotheses H1–H6 supported. Results below |
 | Phase 9 | a Toki Pona chatbot over real sentences (Tatoeba) | 9a, 9c passed; 9b, 9d: the fly scores 1.000 on test seeds but the memory/binder no-KC controls stay above 0.5 on all turns, so **gates not passed** (strict reading, user decision 2026-12-09) |
-| Phase 10 | memory capacity: how many facts the chatbot's memory holds (ADR 0015) | **gate passed** at ~600 facts (2026-12-14, test seeds: sparse KC code 1.000). After it (selection seeds): splitting the memory over 8 flies holds **~1200 facts at 0.999**, and a **router fly** (needs its KC layer) can replace the splitting rule (0.998). Forgetting does not raise capacity; a familiarity fly declines unknowns (0.762 → 1.000). Gate at ~1200 facts proposed, awaiting the user. Details below |
+| Phase 10 | memory capacity: how many facts the chatbot's memory holds (ADR 0015) | **gate passed** at ~600 facts (2026-12-14, test seeds: sparse KC code 1.000). After it (selection seeds): splitting the memory over 8 flies holds **~1200 facts at 0.999**, and a **router fly** (needs its KC layer) can replace the splitting rule (0.998). Forgetting does not raise capacity; a familiarity fly declines unknowns (0.762 → 1.000). **Gate at ~1200 facts (test seeds 60–69): not passed by two questions**: 0.999 overall, unknowns 1.000, controls ≤ 0.44 on questions, but `pmod` 0.966 (57/59) on one seed. Details below |
 
 ## Phase 9 status
 
@@ -49,7 +49,7 @@ Goal (agreed with the user 2026-12-08): find what limits the chained-key memory,
 | 4b | a router fly instead of the splitting rule (taught by the rule at tell time) | 128000-KC router overloads (0.957); sparse 7-claw 512000-KC router **0.995** at ~600 facts and **0.998** at ~1200 (8 × 128000 memory); without its KC layer **0.602** (known 0.04): **the router fly needs its KC layer** |
 | 5 | option 2: active forgetting (weights relax toward w0 after each told phrase) | trades known for declined: 1e-4 0.948, 3e-4 0.921, 1e-3 0.802 (unknown declined 0.85 → 1.00, known 0.91 → 0.52). **No capacity gain** |
 | 6 | option 3: a familiarity fly (after MBON-α'3, Hattori 2017) declines unfamiliar keys | sparse 7-claw fly: unknown declined 0.762 → **1.000**, known unchanged (0.921); all 0.970. 5-claw 128000 fly 0.881. Fixes unknowns answered, not phrases cut short |
-| next gate | ~1200 facts, test seeds 60–69, 8 × 128000 memory flies + router fly | **proposed, awaiting the user** |
+| gate 2 | ~1200 facts, test seeds 60–69, 8 × 128000 memory flies + router fly | **not passed (narrowly).** All 0.999 / 0.996; unknown declined 1.000; every form ≥ 0.97 except `pmod` 0.966 (57/59) on seed 66 (rule routing misses the same); no-KC controls on questions: memory 0.25, binder 0.44, router 0.23; single sparse memory 0.983. `results/20261215-182611_phase10_gate1200_s0` |
 
 Why the sparse code and splitting matter: the dopamine rule lets each KC keep mostly its latest association. Overwriting depends on how many associations each KC carries (associations × coding level), and the KC count does not change that. A sparser code lowers the coding level; splitting keys over several flies lowers the associations per fly. Splitting is cheaper: the same 0.999 at ~1200 facts in ~15 min per job, where the sparse single memory needs ~108 min for 0.986.
 
@@ -146,7 +146,7 @@ In Phase 10:
 
 ## Open directions (not started)
 
-- **Phase 10, ~1200 facts:** the gate with 8 memory flies and a router fly is proposed (above). After it: the familiarity fly in the full system, more facts, and the spiking memory with split flies (9f's limit was capacity).
+- **Phase 10, ~1200 facts:** the gate with 8 memory flies and a router fly was not passed by two `pmod` questions on one seed (above); the next step is the user's decision. After it: the familiarity fly in the full system, more facts, and the spiking memory with split flies (9f's limit was capacity).
 
 - Calibrated speaker outputs, so that perplexity can compete without a sharp decoder.
 - Removing glue: learned routing (three failed tries in Phase 8), a reliable reply decision without thresholds.

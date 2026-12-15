@@ -276,7 +276,9 @@ class Recall:
     Fly over the content words + END; one Binder for keys and chains.
     Phase 10: f["n_flies"] > 1 splits the keys over that many flies by a fixed rule (glue, ADR 0015):
     the PNs are cut into n_flies blocks, and a key goes to the fly whose block has the most active
-    PNs (a fixed per-fly jitter breaks ties)."""
+    PNs (a fixed per-fly jitter breaks ties).
+    Phase 10: f["forget"] > 0 is active forgetting: after each told phrase every KC->MBON weight
+    relaxes that fraction of the way back to w0 (ADR 0015; after Rac/DAMB forgetting, unverified)."""
 
     def __init__(self, cfg, seed, binder, f, words, control=None):
         self.b, self.od = binder, binder.od
@@ -285,6 +287,7 @@ class Recall:
         self.fly = self.flies[0]
         self.block = np.arange(self.od.n_pn) * n // self.od.n_pn
         self.tie = np.random.default_rng([seed, 9, 199]).random(n) * 1e-3
+        self.forget, self.w0 = f.get("forget", 0.0), cfg["plasticity"]["w0"]
 
     def route(self, key):
         if len(self.flies) == 1:
@@ -296,6 +299,8 @@ class Recall:
         for w in list(phrase) + [END]:
             self.route(key).teach(key, w, times)
             key = self.b(key, self.od("ans", w))
+        for fl in self.flies if self.forget else ():
+            fl.sim.w += self.forget * (self.w0 - fl.sim.w)
 
     def ask(self, key, thr, max_len=24):
         """The phrase, or None if any step is below the threshold (unknown)."""

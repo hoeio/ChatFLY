@@ -37,3 +37,16 @@ def test_recall_routes_keys_over_flies():
     assert min(np.bincount(used, minlength=4)) > 25  # every fly gets a share
     r.tell(keys[0], ("jan", "pona"), 5)
     assert r.ask(keys[0], 0.5) == ("jan", "pona") and r.ask(keys[1], 0.5) is None
+
+
+def test_recall_forgets_old_phrases():
+    from chatfly.toki import Recall
+    cfg = yaml.safe_load(Path("configs/phase9_base.yaml").read_text())
+    od = Odors(cfg, 1, 300, 0.1)
+    b = Binder(cfg, 1, od, {"n_kc": 2000, "kc_theta": 650, "fan_out": 30, "signed": True, "weighted": False})
+    r = Recall(cfg, 1, b, {"n_kc": 40000, "kc_theta": 650, "n_pn": 300, "code": (2, 20), "forget": 0.2}, ["jan", "pona"])
+    r.tell(od("k", 0), ("jan",), 5)
+    assert r.ask(od("k", 0), 0.5) == ("jan",)
+    for i in range(1, 8):
+        r.tell(od("k", i), ("pona",), 5)
+    assert r.ask(od("k", 0), 0.5) is None  # faded back toward w0: declined, not misread

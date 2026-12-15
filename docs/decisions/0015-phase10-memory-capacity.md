@@ -94,3 +94,27 @@ Result (`results/20261213-223424_phase10_sweep_s0`; mean / worst seed; baseline 
   - the memory and binder no-KC controls ≤ 0.5 on **questions only** (known and unknown together), on every seed.
 - **Why questions only for the controls:** statements and social turns do not use the memory, which is why the strict all-turn reading failed in Phase 9. This is decided now, before the run.
 - **Also reported:** the controls on all turns, and the 5-claw 512000-KC memory as a coding-level control.
+
+## Gate result (2026-12-14): **passed**
+
+`results/20261214-185225_phase10_gate_s0`, test seeds 50–59, ~600 facts per conversation. Mean / worst seed:
+
+| setting | all turns | known questions | unknown declined | questions only (gate metric for controls) |
+|---|---|---|---|---|
+| **fly (7 claws, 512000 KCs)** | **1.000 / 0.999** | **1.000 / 0.997** | **1.000 / 1.000** | 0.999 min |
+| binder_no_kc | 0.698 / 0.683 | 0.467 | 0.199 | **max 0.448** |
+| memory_no_kc | 0.598 / 0.581 | 0.292 | 0.000 | **max 0.258** |
+| c5_m512 (5 claws, 512000 KCs) | 0.949 / 0.929 | 0.937 / 0.904 | 0.759 / 0.662 | 0.863 min |
+
+- **Every criterion is met.**
+  - Every question form is ≥ 0.97 on every seed.
+  - The closest is `pmod` (predicate-modifier questions) at 0.971 on one seed, a thin margin. Every other form is ≥ 0.994.
+  - Unknown things are declined 1.000 on every seed. Replies are 1.000 grammatical.
+- **Controls on questions only:** the binder no-KC control is at most 0.448 and the memory no-KC control at most 0.258, both ≤ 0.5. On all turns (reported, as decided) they are 0.70 and 0.60.
+- **The coding-level control reproduces the selection result on test seeds.** The old 5-claw code at the same 512000 KCs gives 0.949, and on every seed some question form falls below 0.97.
+- **Conclusion:** at ~600 facts the capacity gain comes from the sparser KC code. Both KC layers (binder and memory) are needed for the questions.
+- **Cost:** a fly job takes about 45 min (rate model), against about 8 min for the Phase 9 memory.
+- **Limits:**
+  - rate model and synthetic wiring only;
+  - at ~1200 facts the same memory falls to 0.986 (step 3, selection seeds);
+  - the spiking memory (9f) is not addressed.

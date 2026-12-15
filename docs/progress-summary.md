@@ -1,4 +1,4 @@
-# ChatFLY: progress summary (updated 2026-12-14)
+# ChatFLY: progress summary (updated 2026-12-15)
 
 "The fly" is a digital fly: a computational model of the fly mushroom body (MB), not a living
 fly. Every number below is from held-out test seeds unless noted. The details are in
@@ -19,7 +19,7 @@ fly. Every number below is from held-out test seeds unless noted. The details ar
 | Phase 7 | the fly says its own Zumi replies, word by word ("GPT-2 level in Zumi") | 7a pass; **7b–7f gates not passed**. Closed by the user. Results below |
 | Phase 8 | a subset of Toki Pona (112 content words): eight flies hold a whole conversation | **pass** (8h-4), closed by the user. Hypotheses H1–H6 supported. Results below |
 | Phase 9 | a Toki Pona chatbot over real sentences (Tatoeba) | 9a, 9c passed; 9b, 9d: the fly scores 1.000 on test seeds but the memory/binder no-KC controls stay above 0.5 on all turns, so **gates not passed** (strict reading, user decision 2026-12-09) |
-| Phase 10 | memory capacity: how many facts the chatbot's memory holds (ADR 0015) | **in progress**: a sparser KC code holds ~600 facts at 1.000 (the Phase 9 memory: 0.941). Gate run on test seeds approved 2026-12-14. Details below |
+| Phase 10 | memory capacity: how many facts the chatbot's memory holds (ADR 0015) | **gate passed** (2026-12-14, test seeds 50–59): a sparser KC code holds ~600 facts at 1.000 (min 0.999; unknowns declined 1.000); no-KC controls on questions ≤ 0.45; the old code at the same KC count 0.949. Details below |
 
 ## Phase 9 status
 
@@ -44,7 +44,7 @@ Goal (agreed with the user 2026-12-08): find what limits the chained-key memory,
 | 1 | baseline curve, fly binder vs a perfect binder | ~100 / 300 / 600 facts: 1.000 / 0.995 / **0.941**; perfect binder 0.949. **The recall fly is the limit, not the binder.** Unknown things declined falls to 0.76: worn-out keys read the frequent END label |
 | 2 | what helps the recall fly | 256000 KCs: 0.945 (no gain); fewer teachings: 0.83 / 0.66 (worse; prediction wrong); **7 claws, ≥ 5 active, 512000 KCs: 1.000 / 0.999**, every unknown declined |
 | 3 | control and the new limit | 512000 KCs at the 5-claw coding level: 0.949, so the gain is the **sparser code**, not the KC count. 7-claw memory at ~1200 facts: 0.986 / 0.980 (unknown declined 0.953): the new limit |
-| gate | test seeds 50–59, ~600 facts, 7-claw 512000-KC memory | **approved 2026-12-14, next.** Every question form ≥ 0.97 and unknown declined ≥ 0.97 on every seed; memory and binder no-KC controls ≤ 0.5 **on questions only** (set before the run); the 5-claw 512000-KC memory reported as a coding-level control |
+| gate | test seeds 50–59, ~600 facts, 7-claw 512000-KC memory | **passed.** Every question form ≥ 0.97 on every seed (lowest: `pmod` 0.971 on one seed; all others ≥ 0.994); unknown declined 1.000; questions only: binder no-KC max 0.448, memory no-KC max 0.258 (all turns 0.70 / 0.60, reported). Coding-level control (5 claws, 512000 KCs): 0.949, below 0.97 on some form on every seed. `results/20261214-185225_phase10_gate_s0` |
 
 Why the sparse code matters: the dopamine rule lets each KC keep mostly its latest association. Overwriting depends on how many associations each KC carries (associations × coding level), and the KC count does not change that. The cost: 4× the KCs and ~13× the run time.
 
@@ -90,7 +90,7 @@ What made it work:
    Phase 7 (0.55 vs 0.95).
 3. **A system of flies can hold a Zumi conversation in its own words.** Grammar, content and
    every reply word come from flies (Phase 7).
-4. **Memory capacity is set by the KC coding level, not the KC count** (Phase 10, selection seeds, with a 512000-KC control at the old coding level).
+4. **Memory capacity is set by the KC coding level, not the KC count** (Phase 10 gate, test seeds: the sparser code 1.000 vs 0.949 for the old code at the same 512000 KCs; no-KC controls ≤ 0.45 on questions).
 5. **The same approach scales to a Toki Pona subset.** About five times Zumi's vocabulary,
    noun phrases with a modifier, and objects. KC conjunctions keep phrases apart (8c: 0.990, no KC
    layer 0.500). A 2-of-20 MBON code fits the real fly's 35 MBON types (Phase 8).
@@ -138,7 +138,7 @@ In Phase 8:
 
 ## Open directions (not started)
 
-- **Phase 10 (in progress, above).** After the gate: several memory flies, active forgetting (Rac/dopamine, literature in research notes), or a familiarity readout for unknowns, to go beyond ~1200 facts.
+- **Phase 10 beyond ~600 facts.** The gate passed at ~600; at ~1200 the sparse memory gives 0.986. Next options: several memory flies, active forgetting (Rac/dopamine, literature in research notes), or a familiarity readout for unknowns, to go beyond ~1200 facts.
 
 - Calibrated speaker outputs, so that perplexity can compete without a sharp decoder.
 - Removing glue: learned routing (three failed tries in Phase 8), a reliable reply decision without thresholds.

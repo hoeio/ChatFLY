@@ -204,3 +204,13 @@ All three are screened on the Phase 9 memory (5 claws) at 2000 turns (~600 facts
 - **Result:** **0.998 / 0.997**, known 0.996, unknown declined 1.000. Every form is ≥ 0.97 on every seed. Rule routing gives 0.999.
 - **Cost:** ~63 min per job.
 - **So the router fly holds ~1200 facts' routes.** It can replace the splitting rule; the rule still acts as its teacher.
+
+## Gate 2 (approved by the user 2026-12-15, set before the run)
+
+- **Run:** `configs/phase10_gate1200.yaml`, test seeds 60–69, 4000-turn conversations (~1200 facts).
+- **Memory:** 8 memory flies × 128000 KCs (5 claws). The rule splits keys at tell time and teaches a sparse router fly (7 claws, 512000 KCs). Only the router picks the memory fly at ask time.
+- **Pass** when all of these hold:
+  - every question form ≥ 0.97 on every seed;
+  - unknown declined ≥ 0.97 on every seed;
+  - the memory, binder and router no-KC controls ≤ 0.5 on questions only (known + unknown), on every seed.
+- **Also reported:** the controls on all turns; rule routing without the router fly; the single sparse 7-claw 512000-KC memory.

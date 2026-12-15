@@ -1,0 +1,28 @@
+# Phase 10 gate 2 (ADR 0015), approved by the user 2026-12-15, set before the run. Test seeds 60-69,
+# 4000-turn conversations (~1200 facts). The 9b agent with 8 memory flies x 128000 KCs (5 claws);
+# the rule splits keys at tell time and teaches a sparse router fly (7 claws, 512000 KCs), which
+# alone picks the memory fly at ask time. Chosen on selection seeds 20-22
+# (results 20261215-101539_phase10_split1200, 20261215-103123_phase10_router1200).
+# Pass: every question form >= 0.97 and unknown declined >= 0.97 on every seed; memory, binder and
+# router no-KC controls <= 0.5 on questions only (known + unknown), every seed.
+# Reported: controls on all turns; rule routing (no router fly); the single sparse 7-claw 512000 memory.
+experiment: chat9
+base: configs/phase9_base.yaml
+seed: 0
+seeds: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69]
+workers: 8
+parts:
+  corpus: configs/phase9a_corpus.yaml
+  grammar: configs/phase9b_select.yaml
+  memory9: configs/phase9d_select.yaml
+t4000: &t4000 {n_pool: 4800, n_turns: 4000}
+router: &router {n_kc: 512000, claws_per_kc: 7, kc_theta: 850}
+mem: &mem {n_kc: 128000, n_flies: 8, router: *router}
+settings:
+  fly: {corpus: *t4000, memory9: {memory: *mem}}
+  memory_no_kc: {control: memory_no_kc, corpus: *t4000, memory9: {memory: *mem}}
+  binder_no_kc: {control: binder_no_kc, corpus: *t4000, memory9: {memory: *mem}}
+  router_no_kc: {corpus: *t4000, memory9: {memory: {n_kc: 128000, n_flies: 8, router: {n_kc: 512000, claws_per_kc: 7, kc_theta: 850, control: no_kc}}}}
+  rule: {corpus: *t4000, memory9: {memory: {n_kc: 128000, n_flies: 8}}}
+  sparse_single: {corpus: *t4000, memory9: {memory: {n_kc: 512000, claws_per_kc: 7, kc_theta: 850}}}
+run: [sparse_single, fly, binder_no_kc, router_no_kc, rule, memory_no_kc]

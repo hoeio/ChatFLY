@@ -118,3 +118,47 @@ Result (`results/20261213-223424_phase10_sweep_s0`; mean / worst seed; baseline 
   - rate model and synthetic wiring only;
   - at ~1200 facts the same memory falls to 0.986 (step 3, selection seeds);
   - the spiking memory (9f) is not addressed.
+
+## After the gate: the three options in order (user, 2026-12-14: "all of them, in order")
+
+All three are screened on the Phase 9 memory (5 claws) at 2000 turns (~600 facts), selection seeds 20–22. At that load one 128000-KC fly gives 0.941 (known 0.921, unknown declined 0.762). Mean / worst seed.
+
+### Option 1: several memory flies (2026-12-15)
+
+`configs/phase10_split.yaml`, `results/20261215-090855_phase10_split_s0`.
+- **Glue:** keys are split by a fixed rule. The 300 PNs are cut into N blocks, and a key goes to the fly whose block has the most active PNs.
+- **Prediction:** splitting cuts the associations per KC by N, as a sparser code does.
+
+| memory | total KCs | all | known | unknown declined | s per job |
+|---|---|---|---|---|---|
+| 1 × 128000 (Phase 9) | 128000 | 0.941 / 0.931 | 0.921 | 0.762 | ~510 |
+| 2 × 64000 | 128000 | 0.984 / 0.982 | 0.974 | 0.953 | ~300 |
+| **4 × 32000** | **128000** | **0.995 / 0.995** | 0.988 | 0.992 | **~190** |
+| **4 × 128000** | 512000 | **1.000 / 0.999** | 0.999 | 1.000 | ~560 |
+
+- **As predicted:** at the same total KC count, splitting raises 0.941 to 0.995, and it runs faster.
+- 4 × 128000 matches the sparse 7-claw memory (1.000) at a fifth of its run time.
+- The splitting rule is new glue.
+
+**Option 1b, a router fly instead of the rule** (the user's standing request), `configs/phase10_router.yaml`:
+- **Setup:** at tell time the rule picks the memory fly, and a router fly is taught that choice (one MBON group per memory fly). At ask time only the router fly picks.
+- **Run 1** (`results/20261215-091945_phase10_router_s0`), 128000-KC router with 4 × 32000 memory flies: **0.957 / 0.952**. Known questions fall to 0.893; unknown declined is 1.000.
+  - The router has to learn every key too, so it overloads like the single memory did. Old keys get no confident route and are declined.
+- Run 2 (a sparse 7-claw router) is running.
+
+### Option 2: active forgetting (2026-12-15)
+
+`configs/phase10_forget.yaml`, `results/20261215-091945_phase10_forget_s0`.
+- **Rule:** after each told phrase, every memory KC→MBON weight relaxes a fraction `forget` toward w0.
+- **Prediction:** unknown declined goes up; known questions about old facts go down.
+
+| forget | all | known | unknown declined |
+|---|---|---|---|
+| 0 (Phase 9) | 0.941 | 0.921 | 0.762 |
+| 1e-4 | 0.948 / 0.936 | 0.907 | 0.854 |
+| 3e-4 | 0.921 / 0.918 | 0.801 | 0.992 |
+| 1e-3 | 0.802 / 0.798 | 0.523 | 1.000 |
+
+- **As predicted:** forgetting turns wrong answers about unknown things into "mi sona ala", and loses old facts.
+- **It does not raise capacity:** the all-turn score is no better at any rate.
+- It would suit a bot that is meant to remember only recent facts. The corpus asks about every fact told, so it is not a path to the gate metric.

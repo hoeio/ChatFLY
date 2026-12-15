@@ -1,0 +1,23 @@
+# Phase 10 option 3 (ADR 0015): a familiarity fly (after MBON-a'3, Hattori 2017; research notes).
+# Telling a fact's phrase depresses the familiarity fly's "novel" group at the root key's KCs;
+# asking, a root key whose familiarity confidence is below `threshold` is declined before the
+# memory is read. Screen on the Phase 9 memory (1 x 128000 KCs, 5 claws) at 2000 turns (0.941,
+# unknown declined 0.762). Prediction: a taught key's confidence is ~0.83 (5 teachings at eta 0.3);
+# an untaught key's is ~0.83 x the fraction of its KCs already depressed. With ~3000 root keys
+# that fraction is ~0.75 at 5 claws / 128000 KCs (no separation) and ~0.4 at 7 claws / 512000
+# (separable at 0.5-0.7). Known questions should not change. Selection seeds 20-22.
+experiment: chat9
+base: configs/phase9_base.yaml
+seed: 0
+seeds: [20, 21, 22]
+workers: 9
+parts:
+  corpus: configs/phase9a_corpus.yaml
+  grammar: configs/phase9b_select.yaml
+  memory9: configs/phase9d_select.yaml
+t2000: &t2000 {n_pool: 2400, n_turns: 2000}
+settings:
+  fam_c5_m128_t05: {corpus: *t2000, memory9: {memory: {familiarity: {threshold: 0.5}}}}
+  fam_c7_m512_t05: {corpus: *t2000, memory9: {memory: {familiarity: {n_kc: 512000, claws_per_kc: 7, kc_theta: 850, threshold: 0.5}}}}
+  fam_c7_m512_t07: {corpus: *t2000, memory9: {memory: {familiarity: {n_kc: 512000, claws_per_kc: 7, kc_theta: 850, threshold: 0.7}}}}
+run: [fam_c7_m512_t05, fam_c7_m512_t07, fam_c5_m128_t05]

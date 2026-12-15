@@ -292,6 +292,11 @@ class Recall:
         # the rule chose for each key (labels = fly indices); an untaught key is declined
         r = f.get("router")
         self.router = Fly(cfg, seed, 299, list(range(n)), {**f, **r, "code": (1, n)}, control) if r else None
+        # f["familiarity"]: a familiarity fly (after MBON-a'3, Hattori 2017): telling depresses its
+        # "novel" group at the root key's KCs; a root key it does not find familiar is declined
+        fam = f.get("familiarity")
+        self.fam = Fly(cfg, seed, 298, ["seen", "novel"], {**f, **fam, "code": (1, 2)}, control) if fam else None
+        self.fam_thr = fam["threshold"] if fam else None
 
     def route(self, key):
         if len(self.flies) == 1:
@@ -300,17 +305,23 @@ class Recall:
         return self.flies[int(np.argmax(on + self.tie))]
 
     def tell(self, key, phrase, times):
+        if self.fam:
+            self.fam.teach(key, "seen", times)
         for w in list(phrase) + [END]:
             fl = self.route(key)
             fl.teach(key, w, times)
             if self.router:
                 self.router.teach(key, self.flies.index(fl), times)
             key = self.b(key, self.od("ans", w))
-        for fl in (self.flies + [self.router] * bool(self.router)) if self.forget else ():
+        for fl in (self.flies + [x for x in (self.router, self.fam) if x]) if self.forget else ():
             fl.sim.w += self.forget * (self.w0 - fl.sim.w)
 
     def ask(self, key, thr, max_len=24):
         """The phrase, or None if any step is below the threshold (unknown)."""
+        if self.fam:
+            w, c = self.fam.read(key)
+            if w != "seen" or c < self.fam_thr:
+                return None
         out = []
         while len(out) < max_len:
             if self.router:

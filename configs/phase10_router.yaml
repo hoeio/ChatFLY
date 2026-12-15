@@ -2,7 +2,7 @@
 # time the rule picks the memory fly and the router fly is taught that choice (labels = fly
 # indices, one MBON group each); at ask time only the router fly picks. The rule still teaches it,
 # like the teacher in Phase 8's role and class flies. Screen against r4_m32 (rule routing, 4 x 32000
-# KCs: 0.995) at 2000 turns; router_no_kc is the control. Selection seeds 20-22.
+# KCs: 0.995) at 2000 turns. Controls follow if it works. Selection seeds 20-22.
 experiment: chat9
 base: configs/phase9_base.yaml
 seed: 0

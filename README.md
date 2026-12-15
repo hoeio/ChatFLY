@@ -6,7 +6,7 @@ ChatFLY models the fruit fly's **mushroom body** (its learning and memory centre
 
 > **"The fly" is a digital fly**: a computational model built from fly anatomy (synthetic wiring matched to the real statistics, and the FlyWire connectome in Phase 3). This project does not claim communication with a living fly.
 
-**Where it is now (2026-12-15):** a Toki Pona chatbot made of five cooperating model flies (plus a fixed binder layer) answers questions about real sentences from Tatoeba. In 300-turn conversations its replies are exactly right on every test seed (Phase 9). Phase 10 studies **how much the fly can remember**. A sparser Kenyon-cell code raised the memory from ~300 to ~600 facts without loss, and passed the gate on new test seeds (1.000, with the KC-layer controls failing as they should).
+**Where it is now (2026-12-15):** a Toki Pona chatbot made of five cooperating model flies (plus a fixed binder layer) answers questions about real sentences from Tatoeba. In 300-turn conversations its replies are exactly right on every test seed (Phase 9). Phase 10 studies **how much the fly can remember**. A sparser Kenyon-cell code raised the memory from ~300 to ~600 facts without loss and passed the gate on new test seeds (1.000, with the KC-layer controls failing as they should). Splitting the memory over 8 flies, routed by a router fly, now holds ~1200 facts at 0.998 on selection seeds. Its test-seed gate is proposed.
 
 ---
 
@@ -75,7 +75,7 @@ The rest is listed as glue in [ADR 0014](docs/decisions/0014-phase9-toki-pona-ch
 | 7 | The fly speaks its own replies, word by word | replies 98.8% exact (GRU baseline 76%), but the "GPT-2 level" gate was **not passed** |
 | 8 | A subset of Toki Pona (112 words), eight flies | **pass**: 300-turn conversations, 0.997 exact replies |
 | 9 | A Toki Pona chatbot over **real** sentences (Tatoeba) | the fly scores **1.000** on test seeds. Two no-KC controls stay above 0.5 on all turns, so the 9b/9d gates are **not passed** (strict reading). Spiking (9f): only 0.667, closed as a report |
-| 10 | How many facts can the memory hold? | **gate passed** at ~600 facts with a sparser KC code (1.000 on test seeds). See below |
+| 10 | How many facts can the memory hold? | **gate passed** at ~600 facts with a sparser KC code (1.000 on test seeds); ~1200 facts reached with 8 memory flies + a router fly (0.998, selection seeds; gate proposed). See below |
 
 ### Phase 10 (ADR 0015)
 
@@ -87,14 +87,24 @@ Selection seeds 20–22:
 | same with a perfect binder | 1.000 | 0.998 | 0.949 | |
 | 512000 KCs, 5 claws (more KCs, same coding level) | | | 0.949 | |
 | **512000 KCs, 7 claws, ≥ 5 active (sparser code)** | | | **1.000** | 0.986 |
+| 4 flies × 32000 KCs, keys split by a rule (same 128000 KCs) | | | 0.995 | |
+| **8 flies × 128000 KCs, routed by a router fly** | | | | **0.998** |
 
 - **What limits the memory:** the recall fly, not the binder.
-- **Why:** each KC keeps mostly its latest association. Adding KCs does not help, because the number of associations each KC carries stays the same. A sparser code does help.
-- **Gate (test seeds 50–59, ~600 facts): passed.**
+- **Why:** each KC keeps mostly its latest association. What matters is how many associations each KC carries:
+  - adding KCs does not change that;
+  - a sparser code does (fewer KCs per key);
+  - so does splitting the keys over several flies (fewer associations per fly).
+- **Gate at ~600 facts (test seeds 50–59): passed.**
   - The sparse memory scores 1.000 (worst seed 0.999), and unknown things are declined 1.000.
   - Without the binder's or the memory's KC layer, questions are answered at most 0.45 and 0.26.
   - The old code at the same 512000 KCs scores 0.949.
-- **Next:** go beyond ~600 facts (at ~1200 the sparse memory gives 0.986).
+- **After that gate** (selection seeds), all three planned options were tried:
+  - **Several memory flies:** 8 × 128000 KCs hold ~1200 facts at 0.999. Which fly gets a key is a fixed rule (glue).
+  - **A router fly** learns that choice and replaces the rule at question time (0.998). It needs its own KC layer: without it, 0.60.
+  - **Active forgetting** only trades old facts for declined unknowns. It is no capacity gain.
+  - **A familiarity fly** (after the novelty compartment α'3) declines every unknown thing (0.762 → 1.000).
+- **Next:** the gate at ~1200 facts on test seeds 60–69 (proposed).
 
 Full details, numbers and run IDs: [docs/progress-summary.md](docs/progress-summary.md).
 

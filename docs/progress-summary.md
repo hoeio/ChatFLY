@@ -1,4 +1,4 @@
-# ChatFLY: progress summary (updated 2026-12-15)
+# ChatFLY: progress summary (updated 2026-12-15, afternoon)
 
 "The fly" is a digital fly: a computational model of the fly mushroom body (MB), not a living
 fly. Every number below is from held-out test seeds unless noted. The details are in
@@ -19,7 +19,7 @@ fly. Every number below is from held-out test seeds unless noted. The details ar
 | Phase 7 | the fly says its own Zumi replies, word by word ("GPT-2 level in Zumi") | 7a pass; **7b–7f gates not passed**. Closed by the user. Results below |
 | Phase 8 | a subset of Toki Pona (112 content words): eight flies hold a whole conversation | **pass** (8h-4), closed by the user. Hypotheses H1–H6 supported. Results below |
 | Phase 9 | a Toki Pona chatbot over real sentences (Tatoeba) | 9a, 9c passed; 9b, 9d: the fly scores 1.000 on test seeds but the memory/binder no-KC controls stay above 0.5 on all turns, so **gates not passed** (strict reading, user decision 2026-12-09) |
-| Phase 10 | memory capacity: how many facts the chatbot's memory holds (ADR 0015) | **gate passed** (2026-12-14, test seeds 50–59): a sparser KC code holds ~600 facts at 1.000 (min 0.999; unknowns declined 1.000); no-KC controls on questions ≤ 0.45; the old code at the same KC count 0.949. Details below |
+| Phase 10 | memory capacity: how many facts the chatbot's memory holds (ADR 0015) | **gate passed** at ~600 facts (2026-12-14, test seeds: sparse KC code 1.000). After it (selection seeds): splitting the memory over 8 flies holds **~1200 facts at 0.999**, and a **router fly** (needs its KC layer) can replace the splitting rule (0.998). Forgetting does not raise capacity; a familiarity fly declines unknowns (0.762 → 1.000). Gate at ~1200 facts proposed, awaiting the user. Details below |
 
 ## Phase 9 status
 
@@ -45,8 +45,13 @@ Goal (agreed with the user 2026-12-08): find what limits the chained-key memory,
 | 2 | what helps the recall fly | 256000 KCs: 0.945 (no gain); fewer teachings: 0.83 / 0.66 (worse; prediction wrong); **7 claws, ≥ 5 active, 512000 KCs: 1.000 / 0.999**, every unknown declined |
 | 3 | control and the new limit | 512000 KCs at the 5-claw coding level: 0.949, so the gain is the **sparser code**, not the KC count. 7-claw memory at ~1200 facts: 0.986 / 0.980 (unknown declined 0.953): the new limit |
 | gate | test seeds 50–59, ~600 facts, 7-claw 512000-KC memory | **passed.** Every question form ≥ 0.97 on every seed (lowest: `pmod` 0.971 on one seed; all others ≥ 0.994); unknown declined 1.000; questions only: binder no-KC max 0.448, memory no-KC max 0.258 (all turns 0.70 / 0.60, reported). Coding-level control (5 claws, 512000 KCs): 0.949, below 0.97 on some form on every seed. `results/20261214-185225_phase10_gate_s0` |
+| 4 | option 1: several memory flies, keys split by a fixed rule (glue: the PN block with most active PNs) | ~600 facts: 4 × 32000 KCs **0.995** vs 1 × 128000 0.941 (same KC total, faster); 4 × 128000 1.000. ~1200 facts: 8 × 128000 **0.999** (every form ≥ 0.97), 8 × 64000 0.998, sparse single 512000 0.986 |
+| 4b | a router fly instead of the splitting rule (taught by the rule at tell time) | 128000-KC router overloads (0.957); sparse 7-claw 512000-KC router **0.995** at ~600 facts and **0.998** at ~1200 (8 × 128000 memory); without its KC layer **0.602** (known 0.04): **the router fly needs its KC layer** |
+| 5 | option 2: active forgetting (weights relax toward w0 after each told phrase) | trades known for declined: 1e-4 0.948, 3e-4 0.921, 1e-3 0.802 (unknown declined 0.85 → 1.00, known 0.91 → 0.52). **No capacity gain** |
+| 6 | option 3: a familiarity fly (after MBON-α'3, Hattori 2017) declines unfamiliar keys | sparse 7-claw fly: unknown declined 0.762 → **1.000**, known unchanged (0.921); all 0.970. 5-claw 128000 fly 0.881. Fixes unknowns answered, not phrases cut short |
+| next gate | ~1200 facts, test seeds 60–69, 8 × 128000 memory flies + router fly | **proposed, awaiting the user** |
 
-Why the sparse code matters: the dopamine rule lets each KC keep mostly its latest association. Overwriting depends on how many associations each KC carries (associations × coding level), and the KC count does not change that. The cost: 4× the KCs and ~13× the run time.
+Why the sparse code and splitting matter: the dopamine rule lets each KC keep mostly its latest association. Overwriting depends on how many associations each KC carries (associations × coding level), and the KC count does not change that. A sparser code lowers the coding level; splitting keys over several flies lowers the associations per fly. Splitting is cheaper: the same 0.999 at ~1200 facts in ~15 min per job, where the sparse single memory needs ~108 min for 0.986.
 
 ## Phase 7 in one table (7f, test seeds 70–74)
 
@@ -90,7 +95,7 @@ What made it work:
    Phase 7 (0.55 vs 0.95).
 3. **A system of flies can hold a Zumi conversation in its own words.** Grammar, content and
    every reply word come from flies (Phase 7).
-4. **Memory capacity is set by the KC coding level, not the KC count** (Phase 10 gate, test seeds: the sparser code 1.000 vs 0.949 for the old code at the same 512000 KCs; no-KC controls ≤ 0.45 on questions).
+4. **Memory capacity is set by the load per KC (coding level × associations per fly), not the KC count** (Phase 10 gate, test seeds: the sparser code 1.000 vs 0.949 for the old code at the same 512000 KCs; no-KC controls ≤ 0.45 on questions).
 5. **The same approach scales to a Toki Pona subset.** About five times Zumi's vocabulary,
    noun phrases with a modifier, and objects. KC conjunctions keep phrases apart (8c: 0.990, no KC
    layer 0.500). A 2-of-20 MBON code fits the real fly's 35 MBON types (Phase 8).
@@ -129,6 +134,9 @@ In Phase 8:
   - the memories' confidence thresholds and reply plan. A speaker deciding from the memory's odor works on most seeds (8g-2) but not reliably on all (8h-2, 8h-3);
   - teaching schedules.
 
+In Phase 10:
+- **New glue:** the rule that splits keys over memory flies. At question time a router fly that needs its KC layer replaces it, but at telling time the rule still teaches the router.
+
 ## Try it
 
 - The Phase 9 chatbot (rate model; needs the Tatoeba export, `data/README.md`): `python -m chatfly.toki_bot configs/phase9e_demo.yaml` (terminal) or `python -m chatfly.web configs/phase9e_demo.yaml` (http://127.0.0.1:8000).
@@ -138,7 +146,7 @@ In Phase 8:
 
 ## Open directions (not started)
 
-- **Phase 10 beyond ~600 facts.** The gate passed at ~600; at ~1200 the sparse memory gives 0.986. Next options: several memory flies, active forgetting (Rac/dopamine, literature in research notes), or a familiarity readout for unknowns, to go beyond ~1200 facts.
+- **Phase 10, ~1200 facts:** the gate with 8 memory flies and a router fly is proposed (above). After it: the familiarity fly in the full system, more facts, and the spiking memory with split flies (9f's limit was capacity).
 
 - Calibrated speaker outputs, so that perplexity can compete without a sharp decoder.
 - Removing glue: learned routing (three failed tries in Phase 8), a reliable reply decision without thresholds.

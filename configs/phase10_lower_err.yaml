@@ -1,0 +1,25 @@
+# Phase 10 (ADR 0015), after gate 2 missed by two pmod questions: lower the error rate (user's
+# choice 2026-12-16). Gate 2 errors on known questions: router fly 0.25%, rule routing 0.13%, so the
+# router adds about as many errors as the memory. Screen at ~1200 facts (4000 turns), selection
+# seeds 20-24, measure: the pooled error rate on known questions (and unknown declined).
+# Predictions: 16 memory flies halve the memory's load per fly (rule errors fall); a 1024000-KC
+# router halves the router's coding-level load (router errors fall).
+experiment: chat9
+base: configs/phase9_base.yaml
+seed: 0
+seeds: [20, 21, 22, 23, 24]
+workers: 5
+parts:
+  corpus: configs/phase9a_corpus.yaml
+  grammar: configs/phase9b_select.yaml
+  memory9: configs/phase9d_select.yaml
+t4000: &t4000 {n_pool: 4800, n_turns: 4000}
+r512: &r512 {n_kc: 512000, claws_per_kc: 7, kc_theta: 850}
+r1024: &r1024 {n_kc: 1024000, claws_per_kc: 7, kc_theta: 850}
+settings:
+  r8_rule: {corpus: *t4000, memory9: {memory: {n_kc: 128000, n_flies: 8}}}
+  r16_rule: {corpus: *t4000, memory9: {memory: {n_kc: 128000, n_flies: 16}}}
+  r8_router512: {corpus: *t4000, memory9: {memory: {n_kc: 128000, n_flies: 8, router: *r512}}}
+  r16_router512: {corpus: *t4000, memory9: {memory: {n_kc: 128000, n_flies: 16, router: *r512}}}
+  r16_router1024: {corpus: *t4000, memory9: {memory: {n_kc: 128000, n_flies: 16, router: *r1024}}}
+run: [r16_router1024, r16_router512, r8_router512, r16_rule, r8_rule]

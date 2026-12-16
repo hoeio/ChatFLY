@@ -1,4 +1,4 @@
-"""Trace every pmod question at ~1200 facts (rule routing, 8 x 128000): what the memory read per step."""
+"""Phase 10 diagnosis (ADR 0015): trace every pmod question at ~1200 facts (rule routing, 8 x 128000): the word and confidence the memory read per step. Usage: pmod_trace.py SEED..."""
 import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -22,7 +22,7 @@ def job(seed):
         tb.FACTS.extend(tb.tatoeba_facts())
     turns = tb.corpus(c, seed, tb.FACTS)
     a = tb.fly_agent(c, seed)
-    mem, R = a.mem, a.mem.r
+    R = a.mem.r
     trace = []
     orig = R.ask
 

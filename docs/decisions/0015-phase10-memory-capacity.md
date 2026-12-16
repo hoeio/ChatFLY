@@ -237,3 +237,49 @@ All three are screened on the Phase 9 memory (5 claws) at 2000 turns (~600 facts
 - **Controls:** all three no-KC controls are ≤ 0.5 on questions (0.25, 0.44, 0.23). The router fly needs its KC layer: without it, known questions are 0.036.
 - **Against the single sparse memory:** the split memory with the router fly scores 0.999 vs 0.983, and unknown declined 1.000 vs 0.881, at the same run time.
 - **Next:** for the user to decide (CLAUDE.md: report a gate failure, do not change the goal quietly).
+
+## Why `pmod` missed gate 2 (2026-12-16; the user chose to look into it)
+
+Diagnosis only; no setting is chosen from the test seed. Scripts:
+- `scripts/pmod_trace.py`: the per-step recall trace of every pmod question;
+- `scripts/key_age.py`: the age of the key each known question asks, via the oracle.
+
+1. **On selection seeds 20–24 (~1200 facts, rule routing) pmod is fine.**
+   - All 388 pmod questions are right.
+   - Known answers' lowest step confidence is ≥ 0.669; unknown pmod questions are ≤ 0.33.
+   - The threshold of 0.5 separates them cleanly.
+2. **The two errors on test seed 66** (rule routing; the router run misses the same form) are ordinary capacity errors:
+   - **"ni li pali seme?"** (want "pali pini sina"): the root key reads END with confidence 0.757.
+     - The fact was told at turn 547 and asked at turn 3636.
+     - Its later negated retellings refresh its other keys, but a negated fact stores no pmod key.
+     - The old key wore out into the frequent END label, the failure seen in step 1.
+   - **"mi mije seme?"** (want "lili taso ona"): "lili" 0.684, then **"telo"** instead of "taso" 0.632, then END 0.256, so declined.
+     - A wrong word mid-chain, from interference.
+3. **pmod questions are not older than the others** (seeds 20–24). Median age of the asked key:
+   - pmod 476 turns;
+   - yn 546, prep 540, ctx 608, subj 382, obj 390;
+   - pred 46 (its key is overwritten by every new fact about the subject).
+   - So the age hypothesis is rejected.
+4. **pmod's error rate is the same as the other forms'.** Gate 2, fly, pooled over 10 seeds:
+   - pmod 3/640 = 0.47%;
+   - yn 28/5427 = 0.52%;
+   - all known forms 41/16700 = 0.25% (rule routing: 22/16700 = 0.13%).
+   - At gate 1 (~600 facts), 3 errors in 8390.
+5. **Why pmod is the form that fails: it has few questions per seed.** pmod has ~60 questions per seed, yn ~550, ctx ~21.
+   - At a per-question error rate p, P(some seed of 10 has the form below 0.97):
+
+     | questions per seed | p = 0.1% | p = 0.2% | p = 0.4% |
+     |---|---|---|---|
+     | 10 | 0.10 | 0.18 | 0.33 |
+     | 30 | 0.26 | 0.45 | 0.70 |
+     | 60 | 0.02 | 0.06 | 0.22 |
+     | ≥ 160 | ~0 | ~0 | ~0.005 |
+
+   - So the per-form criterion is decided by the rarest forms (ctx, pmod). ctx had no errors here by chance.
+
+**Conclusion:**
+- There is no pmod-specific defect.
+- At ~1200 facts the memory makes capacity errors on ~0.25% of known questions (router fly) or ~0.13% (rule), spread over all forms. The rare forms decide the per-form criterion.
+- **Ways forward (user decision):**
+  - (a) lower the error rate, e.g. more memory flies, chosen on selection seeds and re-gated on new test seeds;
+  - (b) change the criterion, e.g. a pooled error rate, or per form only where it has enough questions. This is a change of evaluation criterion.
